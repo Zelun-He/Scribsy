@@ -130,15 +130,12 @@ export default function EditPatientPage() {
     return (
       <DashboardLayout>
         <div className="max-w-7xl mx-auto space-y-6">
-          <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
+          <div role="alert" className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
-          <Link href="/patients">
-            <Button variant="ghost">
-              <ArrowLeftIcon className="w-4 h-4 mr-2" />
-              Back to Patients
-            </Button>
-          </Link>
+          <Link href="/patients" className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to patients
+            </Link>
         </div>
       </DashboardLayout>
     );
@@ -149,12 +146,9 @@ export default function EditPatientPage() {
       <DashboardLayout>
         <div className="max-w-7xl mx-auto space-y-6">
           <p className="text-center text-gray-500 dark:text-gray-400">Patient not found</p>
-          <Link href="/patients">
-            <Button variant="ghost">
-              <ArrowLeftIcon className="w-4 h-4 mr-2" />
-              Back to Patients
-            </Button>
-          </Link>
+          <Link href="/patients" className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to patients
+            </Link>
         </div>
       </DashboardLayout>
     );
@@ -164,29 +158,20 @@ export default function EditPatientPage() {
     <DashboardLayout>
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href={`/patients/${params.id}`}>
-              <Button variant="ghost" size="sm">
-                <ArrowLeftIcon className="w-4 h-4 mr-2" />
-                Back to Profile
-              </Button>
+        <div className="flex flex-wrap gap-4 items-center justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href={`/patients/${params.id}`} className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to profile
             </Link>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               Edit Patient: {patient.first_name} {patient.last_name}
             </h1>
           </div>
-          <Button
-            onClick={handleSubmit}
-            disabled={saveLoading || !firstName || !lastName || !dateOfBirth}
-            loading={saveLoading}
-          >
-            {saveLoading ? 'Saving...' : 'Save Changes'}
-          </Button>
+
         </div>
 
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
+          <div role="alert" className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
         )}
@@ -206,10 +191,8 @@ export default function EditPatientPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    First Name *
-                  </label>
                   <Input
+                    label="First Name *"
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
@@ -218,10 +201,8 @@ export default function EditPatientPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    Last Name *
-                  </label>
                   <Input
+                    label="Last Name *"
                     type="text"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
@@ -231,10 +212,8 @@ export default function EditPatientPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Date of Birth *
-                </label>
                 <Input
+                  label="Date of Birth *"
                   type="date"
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
@@ -255,10 +234,8 @@ export default function EditPatientPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    Phone Number
-                  </label>
                   <Input
+                    label="Phone Number"
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
@@ -266,10 +243,8 @@ export default function EditPatientPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    Email Address
-                  </label>
                   <Input
+                    label="Email Address"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -285,15 +260,13 @@ export default function EditPatientPage() {
             <CardHeader>
               <CardTitle>Address Information</CardTitle>
               <CardDescription>
-                Patient's residential address
+                Patient’s residential address
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Street Address
-                </label>
                 <Input
+                  label="Street Address"
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -302,10 +275,8 @@ export default function EditPatientPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    City
-                  </label>
                   <Input
+                    label="City"
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
@@ -313,10 +284,8 @@ export default function EditPatientPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    State
-                  </label>
                   <Input
+                    label="State"
                     type="text"
                     value={state}
                     onChange={(e) => setState(e.target.value)}
@@ -324,10 +293,8 @@ export default function EditPatientPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                    ZIP Code
-                  </label>
                   <Input
+                    label="ZIP Code"
                     type="text"
                     value={zipCode}
                     onChange={(e) => setZipCode(e.target.value)}
@@ -337,6 +304,15 @@ export default function EditPatientPage() {
               </div>
             </CardContent>
           </Card>
+          <div className="flex justify-end">
+          <Button
+            type="submit"
+            disabled={saveLoading}
+            loading={saveLoading}
+          >
+            {saveLoading ? 'Saving...' : 'Save Changes'}
+          </Button>
+          </div>
         </form>
       </div>
     </DashboardLayout>

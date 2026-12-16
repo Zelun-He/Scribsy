@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { Wordmark } from '@/components/wordmark';
 import Link from 'next/link';
-import { Activity } from 'lucide-react';
+
 import authStyles from '@/app/login/login.module.css';
 import styles from '@/app/auth/recovery.module.css';
 
@@ -12,8 +14,9 @@ export function PasswordRecoveryLayout({ title, description, children }: {
       <section className={`${authStyles.signInPanel} ${styles.panel}`} aria-labelledby="recovery-heading">
         <header className={authStyles.brandRow}>
           <Link href="/" className={authStyles.brand} aria-label="Scribsy home">
-            <Activity size={22} aria-hidden="true" />Scribsy
+            <Wordmark />
           </Link>
+          <ThemeToggle compact />
         </header>
         <div className={authStyles.formArea}>
           <div className={authStyles.formContent}>

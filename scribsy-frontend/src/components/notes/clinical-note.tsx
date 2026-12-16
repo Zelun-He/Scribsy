@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { AudioLines, FileText } from "lucide-react";
 import type { SOAPNote } from "@/types";
 import { SOAP_SECTIONS, TranscriptLine } from "@/lib/sample-visit";
 import styles from "./clinical-note.module.css";
@@ -10,6 +13,7 @@ interface ClinicalNoteProps {
   sourceLabel?: string;
   soap: SOAPNote;
   plainNote?: string;
+  approvedCount?: number;
   finalized?: boolean;
   compact?: boolean;
   illustration?: boolean;
@@ -30,6 +34,7 @@ export function ClinicalNote({
   sourceLabel = "Transcript",
   soap,
   plainNote,
+  approvedCount,
   finalized = false,
   compact = false,
   illustration = false,
@@ -42,8 +47,15 @@ export function ClinicalNote({
   caption,
   children,
 }: ClinicalNoteProps) {
+  const [showSource, setShowSource] = useState(false);
+  const draftLabel = finalized
+    ? "Finalized note"
+    : plainNote !== undefined
+      ? "Draft note"
+      : "SOAP draft";
   return (
     <figure
+      data-source={showSource}
       className={`${styles.card} ${compact ? styles.compact : ""}`}
       aria-label={
         illustration
@@ -53,13 +65,38 @@ export function ClinicalNote({
     >
       <header className={styles.header}>
         <div>
-          <span
-            className={`${styles.dot} ${finalized ? styles.finalDot : ""}`}
-          />
+          {illustration ? (
+            <AudioLines
+              size={22}
+              className={styles.waveIcon}
+              aria-hidden="true"
+            />
+          ) : (
+            <span
+              className={`${styles.dot} ${finalized ? styles.finalDot : ""}`}
+            />
+          )}
           <strong>{title}</strong>
         </div>
         {metadata && <span className={styles.meta}>{metadata}</span>}
       </header>
+      <div className={styles.switcher} role="group" aria-label="Visit view">
+        <button
+          type="button"
+          aria-pressed={!showSource}
+          onClick={() => setShowSource(false)}
+        >
+          <FileText size={16} /> {draftLabel}
+        </button>
+        <button
+          type="button"
+          aria-pressed={showSource}
+          onClick={() => setShowSource(true)}
+        >
+          <AudioLines size={16} /> {sourceLabel}
+        </button>
+        {compact && <span className={styles.status}>Needs review</span>}
+      </div>
       <div className={styles.columns}>
         <section className={styles.transcript} aria-label={sourceLabel}>
           <div className={styles.panelHeading}>
@@ -67,7 +104,7 @@ export function ClinicalNote({
             {transcriptTools}
           </div>
           {Array.isArray(transcript) ? (
-            transcript.slice(0, compact ? 5 : undefined).map((line, index) => (
+            transcript.map((line, index) => (
               <p key={index} className={styles.transcriptLine}>
                 {line.time && <time>{line.time}</time>}
                 <span>
@@ -85,13 +122,21 @@ export function ClinicalNote({
             </div>
           )}
         </section>
-        <section className={styles.draft} aria-label="SOAP draft">
+        <section className={styles.draft} aria-label={draftLabel}>
           <div className={styles.panelHeading}>
-            <h2>{finalized ? "Finalized note" : "Draft note"}</h2>
+            <h2>{draftLabel}</h2>
             <span
-              className={`${styles.status} ${finalized ? styles.finalStatus : ""}`}
+              className={`${styles.status} ${finalized || approvedCount === SOAP_SECTIONS.length ? styles.finalStatus : ""}`}
             >
-              {finalized ? "Approved & finalized" : "Needs your review"}
+              {finalized ? (
+                "Approved & finalized"
+              ) : approvedCount !== undefined ? (
+                <span role="status">
+                  {approvedCount} of {SOAP_SECTIONS.length} sections approved
+                </span>
+              ) : (
+                "Needs your review"
+              )}
             </span>
           </div>
           {draftTools}
@@ -136,10 +181,17 @@ export function ClinicalNote({
             </div>
           )}
           {children}
-          {actions && <div className={styles.actions}>{actions}</div>}
+          {!compact && actions && (
+            <div className={styles.actions}>{actions}</div>
+          )}
         </section>
       </div>
-      {caption && <figcaption className={styles.caption}>{caption}</figcaption>}
+      {caption && (
+        <figcaption className={styles.caption}>
+          {caption}
+          {compact && actions}
+        </figcaption>
+      )}
     </figure>
   );
 }

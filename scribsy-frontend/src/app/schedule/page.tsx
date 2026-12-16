@@ -49,7 +49,7 @@ export default function SchedulePage() {
   };
   const daily = data.appointments.filter((appt) =>
     sameDay(parseDate(appt.scheduled_at), date),
-  );
+  ).sort((a, b) => parseDate(a.scheduled_at).getTime() - parseDate(b.scheduled_at).getTime());
   const checkIn = async (id: number) => {
     setBusy(id);
     try {
@@ -200,7 +200,7 @@ export default function SchedulePage() {
                 {!user.is_demo && (
                   <button
                     disabled={busy === appt.id}
-                    className="text-red-600 text-xs"
+                    className="text-destructive text-sm"
                     onClick={() => void remove(appt.id)}
                   >
                     Delete appointment

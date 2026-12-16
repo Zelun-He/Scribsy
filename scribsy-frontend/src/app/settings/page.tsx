@@ -29,7 +29,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
 export default function SettingsPage() {
@@ -121,8 +120,8 @@ export default function SettingsPage() {
       });
       setShowPasswordConfirm(false);
       setTimeout(() => setSuccess(''), 3000);
-    } catch (error: any) {
-      setError(error.message || 'Failed to change password');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Failed to change password');
     } finally {
       setLoading(false);
     }
@@ -368,6 +367,7 @@ export default function SettingsPage() {
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
+                    aria-label="Email Notifications"
                     defaultChecked
                     className="sr-only peer"
                   />
@@ -387,6 +387,7 @@ export default function SettingsPage() {
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
+                    aria-label="Push Notifications"
                     defaultChecked={false}
                     className="sr-only peer"
                   />
@@ -409,12 +410,13 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleBaselineSave} className="flex items-end gap-3">
+            <form onSubmit={handleBaselineSave} className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
+                <label htmlFor="baseline" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Baseline minutes per note
                 </label>
                 <input
+                  id="baseline"
                   type="number"
                   min={1}
                   max={240}
@@ -450,7 +452,7 @@ export default function SettingsPage() {
                     Download a copy of your clinical notes, patients, and account data
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button 
                     variant="secondary" 
                     size="sm"

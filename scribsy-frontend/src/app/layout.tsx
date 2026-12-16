@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from '@/lib/auth';
 import { ThemeProvider } from '@/lib/theme-provider';
@@ -8,10 +7,6 @@ import { SidebarFrame } from '@/components/layout/sidebar-frame';
 import { ToastProvider } from '@/lib/toast';
 import { CommandPalette } from '@/lib/command-palette';
 import { Fab } from '@/components/ui/fab';
-
-const inter = Inter({
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Scribsy - AI-Powered Clinical Note Generator",
@@ -59,7 +54,7 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.className} antialiased`}>
+      <body className="antialiased">
         <meta httpEquiv="Content-Security-Policy" content={csp} />
         <AppShell>{children}</AppShell>
       </body>

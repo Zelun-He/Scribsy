@@ -45,9 +45,10 @@ interface AudioCaptureProps {
   isTranscribing: boolean;
   disabled?: boolean;
   autoStart?: boolean;
+  mode?: 'record' | 'upload' | 'type';
 }
 
-export function AudioCapture({ audioFile, onAudioReady, onBusyChange, onTranscribe, isTranscribing, disabled = false, autoStart = false }: AudioCaptureProps) {
+export function AudioCapture({ audioFile, onAudioReady, onBusyChange, onTranscribe, isTranscribing, disabled = false, autoStart = false, mode = 'record' }: AudioCaptureProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
@@ -218,13 +219,16 @@ export function AudioCapture({ audioFile, onAudioReady, onBusyChange, onTranscri
     onReadyRef.current(file);
   };
 
+  const compact = mode !== 'record' && !busy && !audioFile;
+  const preferUpload = mode === 'upload' && compact;
   return (
-    <section ref={section} className={styles.card} aria-labelledby="audio-capture-title">
+    <section ref={section} className={`${styles.card} ${compact ? styles.compact : ''}`} aria-labelledby="audio-capture-title">
       <div className={styles.header}>
-        <div><h2 id="audio-capture-title">Record your visit</h2><p>Record a conversation or upload audio to create a note.</p></div>
+        <div><h2 id="audio-capture-title">{compact ? (preferUpload ? 'Upload a visit' : 'Add audio') : 'Record your visit'}</h2>
+          <p>{compact ? (preferUpload ? 'Choose an MP3, WAV, M4A or WebM file.' : 'Optional for typed notes') : 'Record a conversation or upload an audio file.'}</p></div>
         <MicrophoneIcon className={styles.icon} aria-hidden="true" />
       </div>
-      <div className={`${styles.statusPanel} ${phase === 'recording' ? styles.active : ''}`}>
+      <div className={`${styles.statusPanel} ${compact ? "sr-only" : ""} ${phase === 'recording' ? styles.active : ''}`}>
         <div>
           <p className={styles.status} role="status">
             <span className={`${styles.dot} ${phase === 'recording' ? styles.recordingDot : ''}`} aria-hidden="true" />
@@ -241,15 +245,15 @@ export function AudioCapture({ audioFile, onAudioReady, onBusyChange, onTranscri
         <Button type="button" variant="destructive" size="sm" onClick={stop} aria-label="Stop active recording"><StopIcon className={styles.buttonIcon} aria-hidden="true" />Stop</Button>
       </aside>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}>
+      <div className={`${styles.actions} ${preferUpload ? styles.uploadFirst : ""}`}>
         {phase === 'requesting' ? <Button type="button" variant="secondary" onClick={stop}>Cancel microphone request</Button> : busy ? <Button type="button" variant="destructive" onClick={stop} disabled={phase === 'stopping'}><StopIcon className={styles.buttonIcon} aria-hidden="true" />{phase === 'stopping' ? 'Finishing…' : 'Stop recording'}</Button> : <Button type="button" onClick={() => void start()} disabled={disabled || isTranscribing}><MicrophoneIcon className={styles.buttonIcon} aria-hidden="true" />{audioFile ? 'Record again' : 'Start recording'}</Button>}
-        <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()} disabled={busy || disabled || isTranscribing}><CloudArrowUpIcon className={styles.buttonIcon} aria-hidden="true" />Upload audio</Button>
+        <Button type="button" variant="secondary" id="upload-audio-button" onClick={() => fileInput.current?.click()} disabled={busy || disabled || isTranscribing}><CloudArrowUpIcon className={styles.buttonIcon} aria-hidden="true" />Upload audio</Button>
         <input ref={fileInput} type="file" aria-label="Upload audio file" accept="audio/*,.m4a,.webm" hidden disabled={busy || disabled || isTranscribing} onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
       </div>
       {audioUrl && audioFile && <div className={styles.preview}>
         <div className={styles.previewHeading}><div><h3>Audio preview</h3><p className={styles.filename}>{audioFile.name}</p></div><a href={audioUrl} download={audioFile.name} aria-label="Download audio recording"><ArrowDownTrayIcon className={styles.icon} aria-hidden="true" /></a></div>
         <audio ref={player} aria-label="Recorded audio preview" src={audioUrl} controls preload="metadata" className={styles.player} />
-        <Button type="button" onClick={onTranscribe} disabled={busy || disabled} loading={isTranscribing} aria-busy={isTranscribing} className="w-full">{isTranscribing ? 'Transcribing & generating…' : 'Transcribe & generate SOAP note'}</Button>
+        <Button type="button" id="transcribe-audio" onClick={onTranscribe} disabled={busy || disabled} loading={isTranscribing} aria-busy={isTranscribing} className="w-full">{isTranscribing ? 'Transcribing & generating…' : 'Transcribe & generate SOAP note'}</Button>
         <span className="sr-only" role="status">{isTranscribing ? 'Transcribing & generating…' : ''}</span>
       </div>}
     </section>

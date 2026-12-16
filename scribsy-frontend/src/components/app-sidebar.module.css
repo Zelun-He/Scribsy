@@ -1,182 +1,103 @@
 .sidebar {
-  width: 240px;
-  font-family: "Scribsy Plex", "Helvetica Neue", system-ui, sans-serif;
+  width: 230px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  color: #0f1a24;
-  border-right: 1px solid #dce1e5;
-  padding: 28px 16px 22px;
+  overflow-y: auto;
+  background: var(--sidebar);
+  color: var(--foreground);
+  border-right: 1px solid var(--border);
+  padding: 26px 16px 14px;
+}
+.brandRow, .mobileActions, .account { display: flex; align-items: center; gap: 10px; }
+.brandRow { justify-content: space-between; }
+.brandRow button, .account button, .mobileActions > button {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  padding: 8px;
+  border-radius: 8px;
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.7px;
-  padding: 0 8px;
+  letter-spacing: -0.75px;
+  padding: 0 10px;
 }
-.brand > span {
-  display: grid;
-  place-items: center;
-  height: 34px;
-  width: 34px;
-  background: #0f1a24;
-  color: white;
-  border-radius: 9px;
-  font-size: 18px;
-  letter-spacing: 0;
-}
-.newNote { margin: 27px 0; }
-.sidebar nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+.newNote { margin: 28px 0 20px; }
+.sidebar nav { display: grid; gap: 4px; }
 .sidebar nav a {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 42px;
-  border-radius: 6px;
+  min-height: 44px;
+  border-radius: 8px;
   padding: 10px 12px;
-  font-size: 13px;
-  color: #556270;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--body-text);
+  transition: background .15s ease;
 }
-.sidebar nav a:hover {
-  background: #f4f6f7;
-}
+.sidebar nav a:hover, .account button:hover, .brandRow button:hover, .mobileActions > button:hover { background: var(--secondary); }
 .sidebar nav a.active {
-  background: #eef2ff;
-  color: #0f1a24;
-  font-weight: 700;
+  background: var(--accent);
+  color: var(--link);
+  font-weight: 600;
 }
 .sidebar nav a b {
   margin-left: auto;
-  border-radius: 50%;
-  background: #f4f6f7;
-  color: #556270;
-  width: 21px;
-  height: 21px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
+  border-radius: 7px;
+  background: var(--secondary);
+  color: var(--body-text);
+  min-width: 22px;
+  padding: 2px 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
 }
-.account {
-  padding: 12px 10px;
-  border: 0;
-  border-top: 1px solid #dce1e5;
-  border-radius: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.themeControls { margin-top: auto; padding: 16px 8px 12px; }
-.mobileActions { display: flex; align-items: center; gap: 12px; }
+.themeControls { margin-top: auto; padding: 24px 2px 18px; }
+.account { padding: 16px 2px 4px; border-top: 1px solid var(--border); }
 .avatar {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: #0f1a24;
-  color: white;
+  background: var(--accent);
+  color: var(--link);
   border-radius: 50%;
-  width: 37px;
-  height: 37px;
-  font-weight: 700;
+  width: 36px;
+  height: 36px;
+  font-weight: 600;
 }
-.account div {
-  min-width: 0;
-  flex: 1;
-}
-.account strong {
-  font-size: 12px;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.account small {
-  font-size: 11px;
-  display: block;
-  color: #556270;
-}
-.account button {
-  color: #556270;
-  padding: 4px;
-}
-.mobileBar,
-.backdrop {
-  display: none;
-}
-.sidebar :is(a, button):focus-visible {
-  outline: 3px solid #749aff;
-  outline-offset: 2px;
-}
-:global(.dark) .sidebar {
-  background: #172737;
-  color: #edf2f7;
-  border-color: #304455;
-}
-:global(.dark) .sidebar nav a,
-:global(.dark) .account small,
-:global(.dark) .account button {
-  color: #bac9d6;
-}
-:global(.dark) .sidebar nav a:hover,
-:global(.dark) .sidebar nav a.active {
-  background: #20344f;
-  color: #edf2f7;
-}
-:global(.dark) .account {
-  border-color: #304455;
+.account div { min-width: 0; flex: 1; }
+.account strong, .account small { font-size: 13px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account small { font-size: 11px; color: var(--muted-foreground); }
+.mobileBar, .backdrop { display: none; }
+@media (min-width: 761px) and (max-width: 1080px) {
+  .sidebar { width: 202px; padding-inline: 10px; }
 }
 @media (max-width: 760px) {
   .mobileBar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #fff;
-    color: #0f1a24;
-    padding: 12px 16px;
-    border-bottom: 1px solid #dce1e5;
+    background: var(--sidebar);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
-  .mobileBar .brand {
-    font-size: 19px;
-    padding: 0;
-  }
-  .mobileBar .brand span {
-    width: 29px;
-    height: 29px;
-    font-size: 15px;
-  }
-  .mobileBar button {
-    padding: 6px;
-  }
-  .sidebar {
-    display: none;
-  }
+  .mobileBar .brand { font-size: 19px; padding: 0; gap: 8px; }
+  .sidebar { display: none; }
   .sidebar.open {
     display: flex;
     position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0 auto 0 0;
     z-index: 100;
-    width: 250px;
-    box-shadow: 10px 0 40px #0f1a2430;
+    width: min(264px, 88vw);
+    box-shadow: var(--popover-shadow);
   }
-  .backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: #0f1a2460;
-    z-index: 99;
-  }
-  :global(.dark) .mobileBar {
-    background: #172737;
-    color: #edf2f7;
-    border-color: #304455;
-  }
+  .backdrop { display: block; position: fixed; inset: 0; background: #060c1990; z-index: 99; }
 }
+@media print { .sidebar, .mobileBar, .backdrop { display: none; } }

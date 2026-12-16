@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { Wordmark } from '@/components/wordmark';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Activity } from 'lucide-react';
+
 import { useAuth } from '@/lib/auth';
 import { DemoLoginButton } from '@/components/demo-login-button';
 import authStyles from '../login/login.module.css';
@@ -30,9 +32,9 @@ export default function RegisterPage() {
       <section className={`${authStyles.signInPanel} ${styles.registerPanel}`} aria-labelledby="register-heading">
         <header className={authStyles.brandRow}>
           <Link href="/" className={authStyles.brand} aria-label="Scribsy home">
-            <Activity size={22} aria-hidden="true" />
-            Scribsy
+            <Wordmark />
           </Link>
+          <ThemeToggle compact />
         </header>
         <div className={`${authStyles.formArea} ${styles.formArea}`}>
           <div className={authStyles.formContent}>

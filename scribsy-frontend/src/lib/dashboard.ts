@@ -153,3 +153,50 @@ export function previewDashboard(): DashboardData {
   }));
   return { patients, notes, appointments };
 }
+
+// The dashboard totals and the drill-down must classify a note identically.
+export const noteStages = {
+  draft: { label: "Draft", hint: "No SOAP yet" },
+  ready: { label: "Draft ready", hint: "SOAP generated" },
+  edited: { label: "Edited", hint: "Changes saved" },
+  finalized: { label: "Finalized", hint: "Locked for editing" },
+  cancelled: { label: "Cancelled", hint: "No review needed" },
+};
+
+export function soapFields(note: Note) {
+  return [
+    note.soap_subjective,
+    note.soap_objective,
+    note.soap_assessment,
+    note.soap_plan,
+  ].map((value) => Boolean(value?.trim()));
+}
+
+export function noteStage(note: Note): keyof typeof noteStages {
+  if (isFinalized(note)) return "finalized";
+  if (!needsReview(note)) return "cancelled";
+  if ((note.content_changes_count ?? 0) > 0) return "edited";
+  return soapFields(note).some(Boolean) ? "ready" : "draft";
+}
+
+export const noteFilters = [
+  ["all", "All notes"],
+  ["review", "Needs review"],
+  ["draft", noteStages.draft.label],
+  ["ready", noteStages.ready.label],
+  ["edited", noteStages.edited.label],
+  ["finalized", noteStages.finalized.label],
+] as const;
+
+export function currentFilter(value: string | null) {
+  return noteFilters.find(([key]) => key === value)?.[0] ?? "all";
+}
+
+// Only carry the two non-sensitive filters between a list and a detail page.
+export function notesUrl(filter: string, week: boolean, noteId?: number) {
+  const query = new URLSearchParams();
+  if (filter !== "all") query.set("filter", filter);
+  if (week) query.set("range", "week");
+  const path = noteId === undefined ? "/notes" : `/notes/${noteId}`;
+  return query.size ? `${path}?${query}` : path;
+}

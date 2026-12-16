@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -10,13 +10,12 @@ import {
   Download,
   FileText,
   LoaderCircle,
-  Sparkles,
   Volume2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/lib/toast";
-import { isFinalized, parseDate } from "@/lib/dashboard";
+import { isFinalized, parseDate, notesUrl, currentFilter } from "@/lib/dashboard";
 import { SOAP_SECTIONS } from "@/lib/sample-visit";
 import { ClinicalNote } from "@/components/notes/clinical-note";
 import { ApprovalDialog } from "@/components/notes/approval-dialog";
@@ -54,6 +53,9 @@ function downloadBlob(blob: Blob, filename: string) {
 export default function NotePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const params = useSearchParams();
+  const filter = currentFilter(params.get("filter"));
+  const listHref = notesUrl(filter, params.get("range") === "week");
   const { user, loading: authLoading } = useAuth();
   const { show } = useToast();
   const [note, setNote] = useState<Note | null>(null);
@@ -62,6 +64,8 @@ export default function NotePage() {
   const [provenance, setProvenance] = useState<NoteProvenance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editedSoap, setEditedSoap] = useState<SOAPNote>({
@@ -298,7 +302,7 @@ export default function NotePage() {
     setBusy("delete");
     try {
       await apiClient.deleteNote(note.id);
-      router.push("/notes");
+      router.push(listHref);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete the draft.");
       setBusy(null);
@@ -332,11 +336,11 @@ export default function NotePage() {
   if (!note)
     return (
       <div className={styles.workspace}>
-        <Link href="/notes" className={styles.backLink}>
+        <Link href={listHref} className={styles.backLink}>
           <ArrowLeft size={15} />
-          Back to notes
+          {filter === "review" ? "Back to review queue" : "Back to notes"}
         </Link>
-        <p role="alert" className={styles.error}>
+        <p ref={errorRef} tabIndex={-1} role="alert" className={styles.error}>
           {error || "Note not found."}
         </p>
         <button
@@ -382,9 +386,9 @@ export default function NotePage() {
     );
   return (
     <div className={styles.workspace}>
-      <Link href="/notes" className={styles.backLink}>
+      <Link href={listHref} className={styles.backLink}>
         <ArrowLeft size={15} />
-        Back to notes
+        {filter === "review" ? "Back to review queue" : "Back to notes"}
       </Link>
       <header className={styles.header}>
         <div>
@@ -422,7 +426,7 @@ export default function NotePage() {
         </div>
       </header>
       {error && (
-        <p role="alert" className={styles.error}>
+        <p ref={errorRef} tabIndex={-1} role="alert" className={styles.error}>
           {error}
         </p>
       )}
@@ -493,6 +497,7 @@ export default function NotePage() {
         sourceLabel={note.transcript ? "Transcript" : "Visit notes"}
         soap={soap}
         plainNote={!hasSoap && !editing ? rawSource : undefined}
+        approvedCount={canEdit && hasSoap ? SOAP_SECTIONS.filter(({ key }) => approved[key]).length : undefined}
         finalized={finalized}
         editing={editing}
         onSectionChange={(key, value) =>
@@ -519,7 +524,7 @@ export default function NotePage() {
                 }))
               }
             >
-              <Check size={12} />
+              {approved[key] && <Check size={14} />}
               {approved[key] ? "Approved" : "Approve"}
             </button>
           ) : null
@@ -639,7 +644,7 @@ export default function NotePage() {
         {canEdit && (
           <button
             disabled={!!busy}
-            className="text-red-700 text-xs underline ml-auto"
+            className="text-destructive text-sm underline ml-auto"
             onClick={() => void deleteNote()}
           >
             Delete draft

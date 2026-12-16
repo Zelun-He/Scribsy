@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Logo } from '@/components/logo';
+import { Wordmark } from '@/components/wordmark';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 export default function ContactPage() {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -52,19 +51,19 @@ Sent from Scribsy Contact Form
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 flex items-center justify-center py-12 px-4">
+      <div className="min-h-screen bg-background flex items-center justify-center py-12 px-4">
         <div className="max-w-md w-full text-center">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-5 sm:p-8">
             <div className="w-16 h-16 bg-gradient-to-br from-slate-600 to-slate-700 rounded-full flex items-center justify-center mx-auto mb-6">
               <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Email Client Opened</h2>
-            <p className="text-gray-600 mb-8">
+            <h2 className="text-2xl font-bold text-foreground mb-4">Email Client Opened</h2>
+            <p className="text-muted-foreground mb-8">
               Your default email client should have opened with your message pre-filled. 
-              If it didn't open automatically, please email us directly at{' '}
-              <a href="mailto:zelunhe@gmail.com" className="text-slate-600 hover:text-slate-700 font-medium">
+              If it didn’t open automatically, please email us directly at{' '}
+              <a href="mailto:zelunhe@gmail.com" className="text-[var(--link)] hover:underline font-medium">
                 zelunhe@gmail.com
               </a>
             </p>
@@ -77,7 +76,7 @@ Sent from Scribsy Contact Form
               </button>
               <Link 
                 href="/"
-                className="block w-full border border-slate-600 text-slate-600 px-6 py-3 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+                className="block w-full border border-border text-foreground px-6 py-3 rounded-lg font-medium hover:bg-accent transition-colors"
               >
                 Back to Home
               </Link>
@@ -89,31 +88,31 @@ Sent from Scribsy Contact Form
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 py-12 px-4">
+    <div className="min-h-screen bg-background py-12 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <Link href="/" className="inline-flex items-center gap-3 text-2xl font-bold text-gray-900 mb-8">
-            <Logo size="lg" />
-            <span className="text-gray-900">Scribsy</span>
+          <div className="flex justify-end"><ThemeToggle compact /></div>
+          <Link href="/" className="inline-flex items-center gap-3 text-2xl font-bold text-foreground mb-8">
+            <Wordmark />
           </Link>
-          <h1 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
+          <h1 className="text-4xl lg:text-5xl font-bold text-foreground mb-6">
             Get in Touch
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Have questions about Scribsy AI? Need help getting started? 
-            We'd love to hear from you and help with your clinical documentation needs.
+            We’d love to hear from you and help with your clinical documentation needs.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12">
           {/* Contact Form */}
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Send us a message</h2>
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-5 sm:p-8">
+            <h2 className="text-2xl font-bold text-foreground mb-6">Send us a message</h2>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="name" className="block text-sm font-medium text-[var(--body-text)] mb-2">
                     Full Name
                   </label>
                   <input
@@ -123,12 +122,12 @@ Sent from Scribsy Contact Form
                     required
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
+                    className="w-full px-4 py-3 border border-[var(--control-border)] bg-[var(--input)] rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
                     placeholder="Dr. Jane Smith"
                   />
                 </div>
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="email" className="block text-sm font-medium text-[var(--body-text)] mb-2">
                     Email Address
                   </label>
                   <input
@@ -138,14 +137,14 @@ Sent from Scribsy Contact Form
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
+                    className="w-full px-4 py-3 border border-[var(--control-border)] bg-[var(--input)] rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
                     placeholder="jane@hospital.com"
                   />
                 </div>
               </div>
               
               <div>
-                <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="subject" className="block text-sm font-medium text-[var(--body-text)] mb-2">
                   Subject
                 </label>
                 <input
@@ -155,13 +154,13 @@ Sent from Scribsy Contact Form
                   required
                   value={formData.subject}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
+                  className="w-full px-4 py-3 border border-[var(--control-border)] bg-[var(--input)] rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors"
                   placeholder="Help with SOAP note generation"
                 />
               </div>
 
               <div>
-                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="message" className="block text-sm font-medium text-[var(--body-text)] mb-2">
                   Message
                 </label>
                 <textarea
@@ -171,7 +170,7 @@ Sent from Scribsy Contact Form
                   rows={6}
                   value={formData.message}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors resize-none"
+                  className="w-full px-4 py-3 border border-[var(--control-border)] bg-[var(--input)] rounded-lg focus:ring-2 focus:ring-slate-500 focus:border-slate-500 transition-colors resize-none"
                   placeholder="Tell us how we can help you..."
                 />
               </div>
@@ -188,8 +187,8 @@ Sent from Scribsy Contact Form
 
           {/* Contact Info */}
           <div className="space-y-8">
-            <div className="bg-gradient-to-br from-slate-100 to-slate-100 rounded-2xl p-8 border border-slate-200">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Direct Contact</h3>
+            <div className="bg-secondary rounded-2xl p-5 sm:p-8 border border-border">
+              <h3 className="text-xl font-bold text-foreground mb-4">Direct Contact</h3>
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-slate-600 rounded-lg flex items-center justify-center">
@@ -198,8 +197,8 @@ Sent from Scribsy Contact Form
                     </svg>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">Email</p>
-                    <a href="mailto:zelunhe@gmail.com" className="text-slate-600 hover:text-slate-700">
+                    <p className="font-medium text-foreground">Email</p>
+                    <a href="mailto:zelunhe@gmail.com" className="text-[var(--link)] hover:underline">
                       zelunhe@gmail.com
                     </a>
                   </div>
@@ -207,20 +206,20 @@ Sent from Scribsy Contact Form
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-8">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h3>
+            <div className="bg-card rounded-2xl shadow-sm border border-border p-5 sm:p-8">
+              <h3 className="text-xl font-bold text-foreground mb-4">Frequently Asked Questions</h3>
               <div className="space-y-4">
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">How does Scribsy work?</h4>
-                  <p className="text-gray-600 text-sm">Upload audio recordings of patient encounters, and our AI generates structured SOAP notes in minutes.</p>
+                  <h4 className="font-medium text-foreground mb-2">How does Scribsy work?</h4>
+                  <p className="text-muted-foreground text-sm">Upload audio recordings of patient encounters, and our AI generates structured SOAP notes in minutes.</p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Is it HIPAA compliant?</h4>
-                  <p className="text-gray-600 text-sm">Yes, Scribsy is built with enterprise-grade security and follows all HIPAA compliance requirements.</p>
+                  <h4 className="font-medium text-foreground mb-2">Is it HIPAA compliant?</h4>
+                  <p className="text-muted-foreground text-sm">Yes, Scribsy is built with enterprise-grade security and follows all HIPAA compliance requirements.</p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Can I try it for free?</h4>
-                  <p className="text-gray-600 text-sm">Absolutely! Sign up for a free account and start generating SOAP notes immediately.</p>
+                  <h4 className="font-medium text-foreground mb-2">Can I try it for free?</h4>
+                  <p className="text-muted-foreground text-sm">Absolutely! Sign up for a free account and start generating SOAP notes immediately.</p>
                 </div>
               </div>
             </div>

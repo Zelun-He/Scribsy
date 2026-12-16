@@ -1,10 +1,10 @@
 .panel { grid-template-rows: auto 1fr; }
-.helper { margin: 0; color: #556270; font-size: 14px; line-height: 1.6; }
-.helper a, .textLink { color: #214bdc; font-weight: 600; text-underline-offset: 4px; }
+.helper { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
+.helper a, .textLink { color: var(--link); font-weight: 600; text-underline-offset: 4px; }
 .textLink { display: inline-flex; align-items: center; min-height: 44px; }
 .textLink:hover, .helper a:hover { text-decoration: underline; }
 .actions { display: grid; gap: 16px; }
-.backLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; color: #214bdc; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+.backLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; color: var(--link); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 .backLink:hover { text-decoration: underline; }
 .asideHeading { margin: 0 0 28px; font-size: clamp(26px, 2.8vw, 38px); line-height: 1.2; letter-spacing: -0.8px; font-weight: 600; }
 .steps { list-style: none; counter-reset: recovery; margin: 0; padding: 0; }

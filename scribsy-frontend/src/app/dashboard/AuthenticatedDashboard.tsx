@@ -11,6 +11,10 @@ import {
   CheckCircle2,
   CalendarDays,
   RefreshCw,
+  ArrowRight,
+  Clock3,
+  ChevronDown,
+  ClipboardCheck,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { apiClient } from "@/lib/api";
@@ -19,6 +23,9 @@ import {
   DashboardData,
   isFinalized,
   needsReview,
+  noteStage,
+  noteStages,
+  notesUrl,
   parseDate,
   patientName,
   previewDashboard,
@@ -26,7 +33,7 @@ import {
   timeLabel,
   weekDays,
 } from "@/lib/dashboard";
-import type { Note } from "@/types";
+import { NoteRow } from "./NoteRow";
 import styles from "./dashboard.module.css";
 
 const EMPTY: DashboardData = { patients: [], notes: [], appointments: [] };
@@ -60,7 +67,7 @@ export default function AuthenticatedDashboard({
   const router = useRouter();
   const { show } = useToast();
   const [data, setData] = useState<DashboardData>(EMPTY);
-  const [loading, setLoading] = useState(!preview);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"record" | "upload" | "type">("record");
@@ -72,6 +79,7 @@ export default function AuthenticatedDashboard({
   const refresh = useCallback(async () => {
     if (preview) {
       setData(previewDashboard());
+      setLoading(false);
       return;
     }
     if (!user) return;
@@ -114,16 +122,43 @@ export default function AuthenticatedDashboard({
     () => new Map(data.patients.map((patient) => [patient.id, patient])),
     [data.patients],
   );
-  const nextAppointment = data.appointments.find(
+  const appointments = useMemo(
+    () =>
+      [...data.appointments].sort(
+        (a, b) =>
+          parseDate(a.scheduled_at).getTime() -
+          parseDate(b.scheduled_at).getTime(),
+      ),
+    [data.appointments],
+  );
+  const nextAppointment = appointments.find(
     (appt) =>
       parseDate(appt.scheduled_at) >= now &&
       !["cancelled", "completed"].includes(appt.status || ""),
   );
+  const minutesUntilVisit = nextAppointment
+    ? Math.ceil(
+        (parseDate(nextAppointment.scheduled_at).getTime() - now.getTime()) /
+          60000,
+      )
+    : 0;
   const nextPatient = nextAppointment
     ? patientMap.get(nextAppointment.patient_id)
     : undefined;
-  const activePatientId =
-    selectedPatient ?? (nextPatient ? String(nextPatient.id) : "");
+  // Suggest the first upcoming patient once. A refresh must never switch the selected visit.
+  useEffect(() => {
+    if (!loading && !error && selectedPatient === null) {
+      setSelectedPatient(nextPatient ? String(nextPatient.id) : "");
+    }
+  }, [loading, error, selectedPatient, nextPatient]);
+  const activePatient = selectedPatient
+    ? patientMap.get(Number(selectedPatient))
+    : undefined;
+  const activePatientId = activePatient ? String(activePatient.id) : "";
+  const selectedVisit =
+    activePatient && nextAppointment?.patient_id === activePatient.id
+      ? nextAppointment
+      : undefined;
   const lastNote = nextPatient
     ? data.notes.find(
         (note) => note.patient_id === nextPatient.id && isFinalized(note),
@@ -139,57 +174,13 @@ export default function AuthenticatedDashboard({
       parseDate(note.created_at) >= weekStart &&
       parseDate(note.created_at) < weekEnd,
   );
-  const edited = (note: Note) => (note.content_changes_count || 0) > 0;
-  const stages = [
-    {
-      label: "Draft",
-      hint: "Captured, ready to summarize",
-      value: weekly.filter(
-        (n) =>
-          needsReview(n) &&
-          !edited(n) &&
-          ![
-            n.soap_subjective,
-            n.soap_objective,
-            n.soap_assessment,
-            n.soap_plan,
-          ].some(Boolean),
-      ).length,
-      tone: "blue",
-      filter: "draft",
-    },
-    {
-      label: "Draft ready",
-      hint: "SOAP generated",
-      value: weekly.filter(
-        (n) =>
-          needsReview(n) &&
-          !edited(n) &&
-          [
-            n.soap_subjective,
-            n.soap_objective,
-            n.soap_assessment,
-            n.soap_plan,
-          ].some(Boolean),
-      ).length,
-      tone: "amber",
-      filter: "ready",
-    },
-    {
-      label: "Edited",
-      hint: "Changes saved",
-      value: weekly.filter((n) => needsReview(n) && edited(n)).length,
-      tone: "gray",
-      filter: "edited",
-    },
-    {
-      label: "Finalized",
-      hint: "Locked & exportable",
-      value: weekly.filter(isFinalized).length,
-      tone: "green",
-      filter: "finalized",
-    },
-  ];
+  const stages = (["draft", "ready", "edited", "finalized"] as const).map(
+    (filter) => ({
+      ...noteStages[filter],
+      value: weekly.filter((note) => noteStage(note) === filter).length,
+      filter,
+    }),
+  );
   const finalized = data.notes.filter(isFinalized).length;
   const activeSince = new Date(now);
   activeSince.setMonth(activeSince.getMonth() - 24);
@@ -205,7 +196,7 @@ export default function AuthenticatedDashboard({
     (total, note) => total + Math.max(0, note.time_saved_minutes || 0),
     0,
   );
-  const daily = data.appointments.filter(
+  const daily = appointments.filter(
     (appt) =>
       sameDay(parseDate(appt.scheduled_at), selectedDay) &&
       appt.status !== "cancelled",
@@ -227,10 +218,6 @@ export default function AuthenticatedDashboard({
     : [];
   const destination = (url: string) => (preview ? "/login" : url);
   const startNote = () => {
-    if (user?.is_demo) {
-      router.push("/sample-visit");
-      return;
-    }
     const params = new URLSearchParams({ mode });
     if (activePatientId) params.set("patient_id", activePatientId);
     router.push(destination(`/notes/new?${params}`));
@@ -276,7 +263,19 @@ export default function AuthenticatedDashboard({
             {greeting}, {preview ? "Dr. Taylor" : user?.username}
           </h1>
         </div>
-        <div className={styles.searchWrap}>
+        <div
+          className={styles.searchWrap}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setQuery("");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setQuery("");
+              event.currentTarget.querySelector("input")?.focus();
+            }
+          }}
+        >
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <input
@@ -284,13 +283,12 @@ export default function AuthenticatedDashboard({
               placeholder="Search patients or notes"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setQuery("");
-              }}
+              type="search"
+              autoComplete="off"
             />
           </label>
           {searchText && (
-            <div className={styles.searchResults}>
+            <div className={styles.searchResults} aria-label="Search results">
               {foundPatients.map((patient) => (
                 <Link
                   key={`patient-${patient.id}`}
@@ -305,7 +303,10 @@ export default function AuthenticatedDashboard({
                   key={`note-${note.id}`}
                   href={destination(`/notes/${note.id}`)}
                 >
-                  <span>Note · {note.note_type}</span>
+                  <span>
+                    Note · {note.note_type} ·{" "}
+                    {parseDate(note.created_at).toLocaleDateString()}
+                  </span>
                   {patientName(patientMap.get(note.patient_id))}
                 </Link>
               ))}
@@ -333,95 +334,134 @@ export default function AuthenticatedDashboard({
         <div className={styles.loading} role="status">
           Loading your clinical workspace…
         </div>
-      ) : (
+      ) : error && data === EMPTY ? null : (
         <>
           <div className={styles.topGrid}>
             <section
               className={styles.capture}
               aria-labelledby="capture-heading"
             >
-              <h2 id="capture-heading">Start a clinical note</h2>
-              <p>
-                Capture the visit — Scribsy drafts the SOAP note for your
-                review.
-              </p>
-              <div
-                className={styles.modes}
-                role="group"
-                aria-label="Note capture method"
-              >
-                {modes.map((item) => (
-                  <button
-                    key={item.value}
-                    aria-pressed={mode === item.value}
-                    className={mode === item.value ? styles.selectedMode : ""}
-                    onClick={() => setMode(item.value)}
+              {user?.is_demo ? (
+                <div className={styles.demoCapture}>
+                  <h2 id="capture-heading">Try a sample visit</h2>
+                  <p>
+                    Follow a fictional visit from transcript to SOAP draft. Edit
+                    the sample and download a PDF without changing this
+                    workspace.
+                  </p>
+                  <div className={styles.nextActions}>
+                    <Link href="/sample-visit" className={styles.primaryButton}>
+                      Review sample <ArrowRight size={16} />
+                    </Link>
+                    <Link href="/sample-visit?edit=1">Edit sample</Link>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h2 id="capture-heading">Start a clinical note</h2>
+                  <p>
+                    Choose how to capture the visit. You can add patient details
+                    in the editor.
+                  </p>
+                  <div
+                    className={styles.modes}
+                    role="group"
+                    aria-label="Note capture method"
                   >
-                    <item.icon size={16} aria-hidden="true" />
-                    <span>
-                      <strong>{item.label}</strong>
-                      <small>{item.hint}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <label className={styles.patientLabel} htmlFor="capture-patient">
-                Patient
-              </label>
-              <div className={styles.launch}>
-                <select
-                  id="capture-patient"
-                  value={activePatientId}
-                  onChange={(event) => setSelectedPatient(event.target.value)}
-                >
-                  <option value="">
-                    Select a patient or add one in the editor
-                  </option>
-                  {data.patients.map((patient) => (
-                    <option key={patient.id} value={patient.id}>
-                      {patientName(patient)}
-                      {nextPatient?.id === patient.id && nextAppointment
-                        ? ` · ${nextAppointment.title || "Visit"} ${timeLabel(nextAppointment.scheduled_at)}`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
-                <button className={styles.startButton} onClick={startNote}>
-                  {user?.is_demo ? (
-                    "Try sample visit"
-                  ) : mode === "record" ? (
-                    <>
-                      <span className={styles.recordDot} /> Start recording
-                    </>
-                  ) : mode === "upload" ? (
-                    <>
-                      <Upload size={15} /> Choose audio
-                    </>
-                  ) : (
-                    <>
-                      <PenLine size={15} /> Start typing
-                    </>
-                  )}
-                </button>
-              </div>
+                    {modes.map((item) => (
+                      <button
+                        key={item.value}
+                        aria-pressed={mode === item.value}
+                        className={
+                          mode === item.value ? styles.selectedMode : ""
+                        }
+                        onClick={() => setMode(item.value)}
+                      >
+                        <item.icon size={16} aria-hidden="true" />
+                        <span>
+                          <strong>{item.label}</strong>
+                          <small>{item.hint}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <label
+                    className={styles.patientLabel}
+                    htmlFor="capture-patient"
+                  >
+                    Patient <span>Optional</span>
+                  </label>
+                  <div className={styles.launch}>
+                    <div className={styles.patientPicker}>
+                      <div className={styles.patientValue}>
+                        <span aria-hidden="true">
+                          {activePatient
+                            ? patientName(activePatient)
+                            : "Select a patient"}
+                        </span>
+                        {selectedVisit && (
+                          <small id="capture-visit">
+                            {selectedVisit.title || "Visit"}{" "}
+                            <time dateTime={selectedVisit.scheduled_at}>
+                              · {timeLabel(selectedVisit.scheduled_at)}
+                            </time>
+                          </small>
+                        )}
+                      </div>
+                      <ChevronDown size={17} aria-hidden="true" />
+                      <select
+                        id="capture-patient"
+                        aria-describedby={selectedVisit ? "capture-visit" : undefined}
+                        value={activePatientId}
+                        onChange={(event) =>
+                          setSelectedPatient(event.target.value)
+                        }
+                      >
+                        <option value="">Select a patient</option>
+                        {data.patients.map((patient) => (
+                          <option key={patient.id} value={patient.id}>
+                            {patientName(patient)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button className={styles.startButton} onClick={startNote}>
+                      {mode === "record" ? (
+                        <>
+                          <span className={styles.recordDot} /> Start recording
+                        </>
+                      ) : mode === "upload" ? (
+                        <>
+                          <Upload size={15} /> Choose audio
+                        </>
+                      ) : (
+                        <>
+                          <PenLine size={15} /> Start typing
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
             </section>
             <section className={styles.nextUp} aria-labelledby="next-heading">
               <div className={styles.sectionTop}>
-                <h2 id="next-heading" className={styles.eyebrow}>
-                  Next up
+                <h2 id="next-heading">
+                  <Clock3 size={18} /> Next visit
                 </h2>
                 {nextAppointment && (
                   <span className={styles.nextBadge}>
-                    in{" "}
-                    {Math.max(
-                      1,
-                      Math.ceil(
-                        (parseDate(nextAppointment.scheduled_at).getTime() -
-                          now.getTime()) /
-                          60000,
-                      ),
-                    )}{" "}
-                    min
+                    {minutesUntilVisit < 60
+                      ? `In ${Math.max(1, minutesUntilVisit)} min`
+                      : sameDay(parseDate(nextAppointment.scheduled_at), now)
+                        ? "Today"
+                        : parseDate(
+                            nextAppointment.scheduled_at,
+                          ).toLocaleDateString("en-US", {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                          })}
                   </span>
                 )}
               </div>
@@ -449,20 +489,20 @@ export default function AuthenticatedDashboard({
                     </p>
                   </div>
                   <div className={styles.nextActions}>
-                    <button
-                      onClick={() => void checkIn()}
-                      disabled={
-                        !!user?.is_demo ||
-                        checkingIn ||
-                        nextAppointment.status === "checked_in"
-                      }
-                    >
-                      {checkingIn
-                        ? "Checking in…"
-                        : nextAppointment.status === "checked_in"
-                          ? "Checked in"
-                          : "Check in"}
-                    </button>
+                    {!user?.is_demo && (
+                      <button
+                        onClick={() => void checkIn()}
+                        disabled={
+                          checkingIn || nextAppointment.status === "checked_in"
+                        }
+                      >
+                        {checkingIn
+                          ? "Checking in…"
+                          : nextAppointment.status === "checked_in"
+                            ? "Checked in"
+                            : "Check in"}
+                      </button>
+                    )}
                     <Link href={destination(`/patients/${nextPatient.id}`)}>
                       Open chart
                     </Link>
@@ -472,32 +512,15 @@ export default function AuthenticatedDashboard({
                 <div className={styles.empty}>
                   <CalendarDays size={23} />
                   <p>No upcoming appointments.</p>
-                  <Link href={destination("/appointments/new")}>
-                    Schedule a visit
-                  </Link>
+                  {!user?.is_demo && (
+                    <Link href={destination("/appointments/new")}>
+                      Schedule a visit
+                    </Link>
+                  )}
                 </div>
               )}
             </section>
           </div>
-          <section className={styles.weekCard} aria-labelledby="week-heading">
-            <div className={styles.sectionTop}>
-              <h2 id="week-heading">This week’s notes</h2>
-              <span className={styles.muted}>From capture to finalized</span>
-            </div>
-            <div className={styles.stages}>
-              {stages.map((stage) => (
-                <Link
-                  key={stage.label}
-                  className={`${styles.stage} ${styles[stage.tone]}`}
-                  href={destination(`/notes?filter=${stage.filter}&range=week`)}
-                >
-                  <strong>{stage.value}</strong>
-                  <b>{stage.label}</b>
-                  <small>{stage.hint}</small>
-                </Link>
-              ))}
-            </div>
-          </section>
           <div className={styles.bottomGrid}>
             <section
               className={styles.reviewCard}
@@ -505,92 +528,29 @@ export default function AuthenticatedDashboard({
             >
               <div className={styles.reviewHeader}>
                 <div>
-                  <h2 id="review-heading">Needs your review</h2>
+                  <h2 id="review-heading">
+                    <ClipboardCheck size={19} /> Needs your review{" "}
+                    <span className={styles.count}>{reviewNotes.length}</span>
+                  </h2>
                   <p className={styles.muted}>
-                    AI drafts aren’t part of the record until you finalize them.
+                    Check each draft before finalizing it.
                   </p>
                 </div>
-                <Link href={destination("/notes?filter=review")}>View all</Link>
+                <Link href={destination("/notes?filter=review")}>
+                  View all <ArrowRight size={14} />
+                </Link>
               </div>
               {reviewNotes.length ? (
-                reviewNotes.slice(0, 4).map((note) => {
-                  const sections = [
-                    note.soap_subjective,
-                    note.soap_objective,
-                    note.soap_assessment,
-                    note.soap_plan,
-                  ];
-                  const hasSoap = sections.some(Boolean);
-                  const missing = [
-                    "Subjective",
-                    "Objective",
-                    "Assessment",
-                    "Plan",
-                  ].filter((_, index) => !sections[index]?.trim());
-                  return (
-                    <article className={styles.reviewRow} key={note.id}>
-                      <div className={styles.reviewContent}>
-                        <div className={styles.rowTitle}>
-                          <h3>
-                            {patientName(patientMap.get(note.patient_id))}
-                          </h3>
-                          <span
-                            className={`${styles.status} ${hasSoap ? styles.amber : styles.blue}`}
-                          >
-                            {edited(note)
-                              ? "Edited"
-                              : hasSoap
-                                ? "Draft ready"
-                                : "Draft"}
-                          </span>
-                        </div>
-                        <p className={styles.muted}>
-                          {note.note_type} ·{" "}
-                          {parseDate(note.created_at).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}{" "}
-                          {timeLabel(note.created_at)}
-                          {note.audio_file ? " · Audio attached" : ""}
-                        </p>
-                        <div
-                          className={styles.soapFlags}
-                          aria-label="SOAP section completeness"
-                        >
-                          {sections.map((section, index) => (
-                            <span
-                              key={index}
-                              title={`${["Subjective", "Objective", "Assessment", "Plan"][index]}: ${section?.trim() ? "present" : "missing"}`}
-                              className={
-                                section?.trim()
-                                  ? styles.complete
-                                  : styles.missing
-                              }
-                            >
-                              {["S", "O", "A", "P"][index]}
-                            </span>
-                          ))}
-                        </div>
-                        <p className={styles.excerpt}>
-                          {hasSoap && missing.length
-                            ? `${missing.join(", ")} ${missing.length === 1 ? "section is" : "sections are"} empty — review and complete before finalizing.`
-                            : note.soap_subjective
-                              ? `Subjective: ${note.soap_subjective}`
-                              : note.transcript
-                                ? "Transcript ready. Generate SOAP and review the draft."
-                                : note.content ||
-                                  "Open this draft to continue documenting."}
-                        </p>
-                      </div>
-                      <Link
-                        className={styles.primaryButton}
-                        href={destination(`/notes/${note.id}`)}
-                      >
-                        Review draft
-                      </Link>
-                    </article>
-                  );
-                })
+                reviewNotes
+                  .slice(0, 4)
+                  .map((note) => (
+                    <NoteRow
+                      key={note.id}
+                      note={note}
+                      patient={patientMap.get(note.patient_id)}
+                      href={destination(notesUrl("review", false, note.id))}
+                    />
+                  ))
               ) : (
                 <div className={styles.empty}>
                   <CheckCircle2 size={28} />
@@ -605,13 +565,16 @@ export default function AuthenticatedDashboard({
             >
               <div className={styles.sectionTop}>
                 <h2 id="today-heading">
+                  <CalendarDays size={18} />
                   {sameDay(selectedDay, now)
                     ? "Today"
                     : selectedDay.toLocaleDateString("en-US", {
                         weekday: "long",
                       })}
                 </h2>
-                <Link href={destination("/schedule")}>Schedule</Link>
+                <Link href={destination("/schedule")}>
+                  Schedule <ArrowRight size={14} />
+                </Link>
               </div>
               <div
                 className={styles.days}
@@ -664,27 +627,50 @@ export default function AuthenticatedDashboard({
                         <small>{appt.title || "Visit"}</small>
                       </div>
                       <span
-                        className={`${styles.status} ${appt.status === "checked_in" ? styles.green : styles.gray}`}
+                        className={`${styles.status} ${appt.status === "checked_in" ? styles.ready : appt.id === nextAppointment?.id ? styles.draft : styles.finalized}`}
                       >
                         {appt.status === "checked_in"
                           ? "Checked in"
                           : appt.id === nextAppointment?.id
                             ? "Next"
-                            : "Visit"}
+                            : appt.status === "completed"
+                              ? "Completed"
+                              : "Visit"}
                       </span>
                     </Link>
                   ))
                 ) : (
                   <div className={styles.empty}>
                     <p>No visits scheduled for this day.</p>
-                    <Link href={destination("/appointments/new")}>
-                      Add appointment
-                    </Link>
+                    {!user?.is_demo && (
+                      <Link href={destination("/appointments/new")}>
+                        Add appointment
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
             </section>
           </div>
+          <section className={styles.weekCard} aria-labelledby="week-heading">
+            <div className={styles.sectionTop}>
+              <h2 id="week-heading">This week’s notes</h2>
+              <span className={styles.muted}>{weekly.length} total</span>
+            </div>
+            <div className={styles.stages}>
+              {stages.map((stage) => (
+                <Link
+                  key={stage.label}
+                  className={styles.stage}
+                  href={destination(`/notes?filter=${stage.filter}&range=week`)}
+                >
+                  <strong>{stage.value}</strong>
+                  <b>{stage.label}</b>
+                  <small>{stage.hint}</small>
+                </Link>
+              ))}
+            </div>
+          </section>
           <section className={styles.metrics} aria-label="Practice totals">
             <Link href={destination("/notes")}>
               <h2>Notes generated</h2>
@@ -694,7 +680,7 @@ export default function AuthenticatedDashboard({
             <Link href={destination("/patients")}>
               <h2>Active patients</h2>
               <strong>{activePatients}</strong>
-              <small>Seen in the last 24 months</small>
+              <small>Recent notes or pending review</small>
             </Link>
             <Link href={destination("/notes?filter=finalized")}>
               <h2>Finalized</h2>

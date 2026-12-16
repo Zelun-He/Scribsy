@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { 
   ArrowLeftIcon,
   DocumentTextIcon,
@@ -17,6 +16,7 @@ import {
   PencilIcon,
   EyeIcon
 } from '@heroicons/react/24/outline';
+import { isFinalized } from "@/lib/dashboard";
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { calculateAgeFromISO, formatLocalDate } from '@/utils/date';
@@ -196,16 +196,13 @@ export default function PatientProfilePage() {
   if (error) {
     return (
       <DashboardLayout>
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6 [overflow-wrap:anywhere]">
           <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
-          <Link href="/patients">
-            <Button variant="ghost">
-              <ArrowLeftIcon className="w-4 h-4 mr-2" />
-              Back to Patients
-            </Button>
-          </Link>
+          <Link href="/patients" className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to patients
+            </Link>
         </div>
       </DashboardLayout>
     );
@@ -214,14 +211,11 @@ export default function PatientProfilePage() {
   if (!patient) {
     return (
       <DashboardLayout>
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="max-w-7xl mx-auto space-y-6 [overflow-wrap:anywhere]">
           <p className="text-center text-gray-500 dark:text-gray-400">Patient not found</p>
-          <Link href="/patients">
-            <Button variant="ghost">
-              <ArrowLeftIcon className="w-4 h-4 mr-2" />
-              Back to Patients
-            </Button>
-          </Link>
+          <Link href="/patients" className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to patients
+            </Link>
         </div>
       </DashboardLayout>
     );
@@ -229,15 +223,12 @@ export default function PatientProfilePage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6 [overflow-wrap:anywhere]">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/patients">
-              <Button variant="ghost">
-                <ArrowLeftIcon className="w-4 h-4 mr-2" />
-                Back to Patients
-              </Button>
+        <div className="flex flex-wrap gap-3 items-center justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/patients" className="inline-flex items-center py-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeftIcon className="w-4 h-4 mr-2" />Back to patients
             </Link>
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
@@ -248,15 +239,13 @@ export default function PatientProfilePage() {
               </p>
             </div>
           </div>
-          <Link href={user?.is_demo ? "/sample-visit" : `/notes/new?patient_id=${patient.id}`}>
-            <Button>
-              <DocumentTextIcon className="w-4 h-4 mr-2" />
-              {user?.is_demo ? "Try Sample Visit" : "New Note"}
-            </Button>
+          <Link className="button-primary inline-flex items-center py-2 px-4 text-sm font-medium" href={user?.is_demo ? "/sample-visit" : `/notes/new?patient_id=${patient.id}`}>
+            <DocumentTextIcon className="w-4 h-4 mr-2" />
+            {user?.is_demo ? "Try sample visit" : "New note"}
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Patient Details + Appointments (left column) */}
           <div className="lg:col-span-1 space-y-6">
             <Card>
@@ -297,7 +286,7 @@ export default function PatientProfilePage() {
                       </div>
                     )}
                     {!patient.phone_number && !patient.email && (
-                      <span className="text-gray-400 italic">No contact information on file</span>
+                      <span className="text-muted-foreground italic">No contact information on file</span>
                     )}
                   </div>
                 </div>
@@ -317,7 +306,7 @@ export default function PatientProfilePage() {
                         </div>
                       </div>
                     ) : (
-                      <span className="text-gray-400 italic">No address on file</span>
+                      <span className="text-muted-foreground italic">No address on file</span>
                     )}
                   </div>
                 </div>
@@ -327,7 +316,7 @@ export default function PatientProfilePage() {
             {/* Appointments (moved here under Patient Information) */}
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
                   <CardTitle className="flex items-center">
                     <CalendarIcon className="w-5 h-5 mr-2" />
                     Appointments ({upcomingAppts.length})
@@ -430,7 +419,7 @@ export default function PatientProfilePage() {
                     {/* Next appointment featured */}
                     {nextAppt && (
                       <div className="border border-slate-300 dark:border-slate-800 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/10">
-                        <div className="flex items-start justify-between">
+                        <div className="flex flex-wrap gap-3 items-start justify-between">
                           <div>
                             <div className="font-semibold text-gray-900 dark:text-gray-100">Next: {nextAppt.title || 'Appointment'}</div>
                             <div className="text-sm text-gray-700 dark:text-gray-300">{new Date(nextAppt.scheduled_at).toLocaleString()}</div>
@@ -460,7 +449,7 @@ export default function PatientProfilePage() {
                     {otherAppts.length > 0 && (
                       <div className="space-y-3">
                         {otherAppts.map((appt) => (
-                          <div key={appt.id} className="flex items-center justify-between border border-gray-200 dark:border-gray-700 rounded-lg p-3">
+                          <div key={appt.id} className="flex flex-wrap gap-3 items-center justify-between border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                             <div>
                               <div className="font-medium text-gray-900 dark:text-gray-100">{appt.title || 'Appointment'}</div>
                               <div className="text-sm text-gray-600 dark:text-gray-400">{new Date(appt.scheduled_at).toLocaleString()}</div>
@@ -506,10 +495,10 @@ export default function PatientProfilePage() {
           </div>
 
           {/* Notes History (right column) */}
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
                   <CardTitle className="flex items-center">
                     <DocumentTextIcon className="w-5 h-5 mr-2" />
                     Clinical Notes ({notes.length})
@@ -526,16 +515,16 @@ export default function PatientProfilePage() {
                   </div>
                 ) : notes.length > 0 ? (
                   <div className="space-y-4">
-                    {notes
+                    {[...notes]
                       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
                       .map((note) => (
                         <div
                           key={note.id}
                           className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                         >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
+                          <div className="flex flex-wrap gap-3 items-start justify-between">
+                            <div className="flex-1 min-w-[min(240px,100%)]">
+                              <div className="flex flex-wrap items-center gap-3 mb-2">
                                 <h4 className="font-semibold text-gray-900 dark:text-gray-100">
                                   Clinical Note #{note.id}
                                 </h4>
@@ -547,7 +536,7 @@ export default function PatientProfilePage() {
                                 </span>
                               </div>
                               
-                              <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-3">
+                              <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-3">
                                 <div className="flex items-center gap-1">
                                   <CalendarIcon className="w-4 h-4" />
                                   <span>{formatDate(note.created_at)}</span>
@@ -567,17 +556,15 @@ export default function PatientProfilePage() {
                               </div>
                             </div>
                             
-                            <div className="flex gap-2 ml-4">
-                              <Link href={`/notes/${note.id}`}>
-                                <Button variant="ghost" size="sm">
-                                  <EyeIcon className="w-4 h-4" />
-                                </Button>
+                            <div className="flex gap-2">
+                              <Link className="rounded-lg p-2 hover:bg-secondary" href={`/notes/${note.id}`} aria-label={`View note ${note.id}`}>
+                                <EyeIcon className="w-4 h-4" />
                               </Link>
-                              <Link href={`/notes/${note.id}/edit`}>
-                                <Button variant="ghost" size="sm">
+                              {!user?.is_demo && !isFinalized(note) && (
+                                <Link className="rounded-lg p-2 hover:bg-secondary" href={`/notes/${note.id}/edit`} aria-label={`Edit note ${note.id}`}>
                                   <PencilIcon className="w-4 h-4" />
-                                </Button>
-                              </Link>
+                                </Link>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -592,11 +579,9 @@ export default function PatientProfilePage() {
                     <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                       Start by creating the first clinical note for {patient.first_name}.
                     </p>
-                    <Link href={user?.is_demo ? "/sample-visit" : `/notes/new?patient_id=${patient.id}`}>
-                      <Button>
-                        <DocumentTextIcon className="w-4 h-4 mr-2" />
-                        Create First Note
-                      </Button>
+                    <Link className="button-primary inline-flex items-center py-2 px-4 text-sm" href={user?.is_demo ? "/sample-visit" : `/notes/new?patient_id=${patient.id}`}>
+                      <DocumentTextIcon className="w-4 h-4 mr-2" />
+                      {user?.is_demo ? "Try sample visit" : "Create first note"}
                     </Link>
                   </div>
                 )}
@@ -609,7 +594,7 @@ export default function PatientProfilePage() {
         <div className="fixed inset-0 z-[90]">
           <div className="absolute inset-0 bg-black/40" onClick={closeResched} />
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-stone-200 dark:border-gray-800 p-6">
-            <div className="flex items-start justify-between mb-4">
+            <div className="flex flex-wrap gap-3 items-start justify-between mb-4">
               <h3 className="text-lg font-semibold text-stone-800 dark:text-gray-100">Reschedule Appointment</h3>
               <button className="text-stone-500 hover:text-stone-700" onClick={closeResched} aria-label="Close">×</button>
             </div>

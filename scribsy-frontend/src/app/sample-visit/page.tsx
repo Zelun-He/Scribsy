@@ -1,9 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Wordmark } from "@/components/wordmark";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth";
 import { useSearchParams } from "next/navigation";
-import { Activity, ArrowLeft, Download, RotateCcw } from "lucide-react";
+import { Download, RotateCcw } from "lucide-react";
 import { ClinicalNote } from "@/components/notes/clinical-note";
 import { ApprovalDialog } from "@/components/notes/approval-dialog";
 import { SAMPLE_SOAP, SAMPLE_TRANSCRIPT } from "@/lib/sample-visit";
@@ -12,6 +15,7 @@ import styles from "@/components/notes/note-workspace.module.css";
 
 function SampleVisit() {
   const params = useSearchParams();
+  const { user } = useAuth();
   const [soap, setSoap] = useState({ ...SAMPLE_SOAP });
   const [editing, setEditing] = useState(false);
   const [finalized, setFinalized] = useState(false);
@@ -35,6 +39,7 @@ function SampleVisit() {
       if (approve) setFinalized(true);
       setConfirmOpen(false);
     } catch {
+      setConfirmOpen(false);
       setError("Could not create the sample PDF. Please try again.");
     } finally {
       setBusy(false);
@@ -44,31 +49,27 @@ function SampleVisit() {
     <div className={styles.samplePage}>
       <nav className={styles.sampleNav} aria-label="Sample navigation">
         <Link href="/">
-          <Activity size={22} />
-          Scribsy
+          <Wordmark />
         </Link>
-        <Link href="/register">Create your workspace</Link>
+        <div className={styles.sampleLinks}>
+          <ThemeToggle compact />
+          {user ? (
+            <Link href="/dashboard">Dashboard</Link>
+          ) : (
+            <Link href="/register">Create account</Link>
+          )}
+        </div>
       </nav>
       <main className={styles.workspace}>
-        <Link href="/" className={styles.backLink}>
-          <ArrowLeft size={15} />
-          Back to Scribsy
-        </Link>
-        <div className={styles.banner}>
-          <span>
-            Sample visit · Fictional data. Changes stay in this preview.
-          </span>
-          <button onClick={reset} className={styles.quietButton}>
-            <RotateCcw size={14} />
-            Reset sample
-          </button>
-        </div>
         <header className={styles.header}>
           <div>
-            <p className={styles.eyebrow}>Visit documentation</p>
+            <p className={styles.eyebrow}>Sample visit</p>
             <h1>Right ankle injury</h1>
-            <p>Illustrative encounter · SOAP note · Clinician review</p>
+            <p>Fictional data. Changes stay in this preview.</p>
           </div>
+          <button onClick={reset} className={styles.quietButton}>
+            <RotateCcw size={15} /> Reset sample
+          </button>
         </header>
         {error && (
           <p className={styles.error} role="alert">
@@ -76,8 +77,8 @@ function SampleVisit() {
           </p>
         )}
         <ClinicalNote
-          title="Sample visit · Right ankle injury"
-          metadata="09:42 · 6 min 18 s"
+          title="Visit record"
+          metadata="09:42 · 06:18"
           transcript={SAMPLE_TRANSCRIPT}
           soap={soap}
           finalized={finalized}
@@ -85,7 +86,13 @@ function SampleVisit() {
           onSectionChange={(key, value) =>
             setSoap((previous) => ({ ...previous, [key]: value }))
           }
-          caption="Illustrative sample. Not real patient data."
+          caption={
+            !editing &&
+            !finalized &&
+            !Object.values(soap).every((value) => value.trim())
+              ? "Complete all four sections to approve the sample."
+              : undefined
+          }
           actions={
             editing ? (
               <button
@@ -125,8 +132,18 @@ function SampleVisit() {
           }
         />
         <p className={styles.notice}>
-          This example demonstrates the review workflow. Sign in to record a
-          visit and save your own notes.
+          {user && !user.is_demo ? (
+            <Link href="/dashboard" className="underline">
+              Return to your dashboard
+            </Link>
+          ) : (
+            <>
+              <Link className="underline" href="/login">
+                Sign in
+              </Link>{" "}
+              to record a visit and save your own notes.
+            </>
+          )}
         </p>
         <ApprovalDialog
           sample

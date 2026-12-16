@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
   ClockIcon, 
-  CheckIcon,
-  XMarkIcon
+  CheckIcon
 } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -62,16 +61,7 @@ export function WorkingHoursSettings() {
     working_days: [1, 2, 3, 4, 5] // Monday to Friday by default
   });
 
-  useEffect(() => {
-    // Only load working hours if user is authenticated and auth is not loading
-    if (user && !authLoading) {
-      loadWorkingHours();
-    } else {
-      setLoading(false);
-    }
-  }, [user, authLoading]);
-
-  const loadWorkingHours = async () => {
+  const loadWorkingHours = useCallback(async () => {
     // Don't load if user is not authenticated or auth is still loading
     if (!user || authLoading) {
       setLoading(false);
@@ -88,10 +78,10 @@ export function WorkingHoursSettings() {
         timezone: data.timezone,
         working_days: data.working_days
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to load working hours:', error);
       // Don't show error if it's an authentication issue
-      if (error?.message?.includes('credentials') || error?.message?.includes('401') || error?.message?.includes('Not Found') || error?.message?.includes('Authentication failed')) {
+      if (error instanceof Error && /credentials|401|Not Found|Authentication failed/.test(error.message)) {
         setError(null);
       } else {
         setError('Failed to load working hours');
@@ -99,7 +89,9 @@ export function WorkingHoursSettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, authLoading]);
+
+  useEffect(() => { void loadWorkingHours(); }, [loadWorkingHours]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -198,10 +190,8 @@ export function WorkingHoursSettings() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-2">
-              Start Time
-            </label>
             <Input
+              label="Start Time"
               type="time"
               value={formData.work_start_time}
               onChange={(e) => setFormData(prev => ({ ...prev, work_start_time: e.target.value }))}
@@ -209,10 +199,8 @@ export function WorkingHoursSettings() {
           </div>
           
           <div>
-            <label className="block text-sm font-medium mb-2">
-              End Time
-            </label>
             <Input
+              label="End Time"
               type="time"
               value={formData.work_end_time}
               onChange={(e) => setFormData(prev => ({ ...prev, work_end_time: e.target.value }))}
@@ -221,10 +209,10 @@ export function WorkingHoursSettings() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label htmlFor="time-zone" className="block text-sm font-medium mb-2">
             Timezone
           </label>
-          <select
+          <select id="time-zone"
             value={formData.timezone}
             onChange={(e) => setFormData(prev => ({ ...prev, timezone: e.target.value }))}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-white"
@@ -254,7 +242,7 @@ export function WorkingHoursSettings() {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button 
             onClick={handleSave} 
             disabled={saving}

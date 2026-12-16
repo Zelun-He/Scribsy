@@ -1,4 +1,4 @@
-.card { border: 1px solid var(--border, #dce2e8); border-radius: 16px; background: var(--card, #fff); padding: 24px; color: var(--foreground, #172433); scroll-margin-top: 80px; }
+.card { border: 1px solid var(--border, #dce2e8); border-radius: 14px; background: var(--card, #fff); padding: 24px; color: var(--foreground, #172433); scroll-margin-top: 80px; }
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .header h2 { margin: 0 0 5px; font-size: 18px; font-weight: 650; }
 .header p, .hint, .filename { margin: 0; font-size: 13px; color: var(--muted-foreground, #64748b); }
@@ -15,8 +15,8 @@
 .buttonIcon { width: 17px; height: 17px; margin-right: 8px; }
 .meterRow { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 12px; color: var(--muted-foreground, #64748b); }
 .meter { height: 7px; background: var(--border, #e2e8f0); overflow: hidden; border-radius: 6px; flex: 1; }
-.meter > span { display: block; height: 100%; background: #64748b; border-radius: 6px; transition: width 150ms; }
-.error { margin: 14px 0 0; padding: 12px; border: 1px solid #f3bcbc; border-radius: 8px; color: #b91c1c; background: #fff5f5; font-size: 13px; }
+.meter > span { display: block; height: 100%; background: var(--link); border-radius: 6px; transition: width 150ms; }
+.error { margin: 14px 0 0; padding: 12px; border: 1px solid var(--error-line); border-radius: 8px; color: var(--destructive); background: var(--error-bg); font-size: 13px; }
 .preview { border-top: 1px solid var(--border, #dce2e8); margin-top: 22px; padding-top: 20px; }
 .previewHeading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .previewHeading h3 { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
@@ -29,3 +29,15 @@
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgb(220 38 38 / 4%); } }
 @media (prefers-reduced-motion: reduce) { .recordingDot { animation: none; } .meter > span { transition: none; } }
 @media (max-width: 520px) { .card { padding: 16px; } .statusPanel { padding: 16px; gap: 16px; align-items: flex-start; flex-direction: column; } .clock { text-align: left; } .actions > button { width: 100%; } .recordingDock { left: 16px; right: 16px; justify-content: space-between; padding: 10px 12px; gap: 8px; } }
+.compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; }
+.compact .header, .compact .actions { margin: 0; }
+.compact .header h2 { font-size: 16px; margin: 0; }
+.compact .header .icon { display: none; }
+.compact .statusPanel { border: none; padding: 0; }
+.compact .error { order: 3; width: 100%; }
+.uploadFirst { flex-direction: row-reverse; }
+@media (max-width: 520px) {
+  .compact { padding: 16px; }
+  .compact .actions { width: 100%; }
+  .uploadFirst { flex-direction: column-reverse; }
+}

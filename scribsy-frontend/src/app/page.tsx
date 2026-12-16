@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { Activity, Check, Menu, ShieldCheck, X } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Menu,
+  ShieldCheck,
+  X,
+  AudioLines,
+  FilePenLine,
+  ClipboardCheck,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Wordmark } from "@/components/wordmark";
 import { ClinicalNote } from "@/components/notes/clinical-note";
 import { DemoLoginButton } from "@/components/demo-login-button";
 import { SAMPLE_SOAP, SAMPLE_TRANSCRIPT } from "@/lib/sample-visit";
@@ -9,13 +21,15 @@ const steps = [
   {
     number: "01",
     stage: "Capture",
+    icon: AudioLines,
     title: "Record the visit, or upload it after",
     text: "Use your microphone during the encounter, upload a recording, or start with typed notes.",
-    detail: "Accepts: MP3, WAV, M4A, WebM",
+    detail: "MP3, WAV, M4A or WebM",
   },
   {
     number: "02",
     stage: "Draft",
+    icon: FilePenLine,
     title: "Get a transcript and a SOAP draft",
     text: "Scribsy transcribes the conversation, then sorts what was said into Subjective, Objective, Assessment and Plan.",
     detail: "Review the transcript beside the draft",
@@ -23,9 +37,10 @@ const steps = [
   {
     number: "03",
     stage: "Approve",
+    icon: ClipboardCheck,
     title: "Edit, approve, export",
     text: "Fix anything that’s off, add what the audio missed, then export when it reads the way you’d write it.",
-    detail: "Exports: PDF, plain text, CCD XML",
+    detail: "PDF, plain text or CCD XML",
   },
 ];
 const questions = [
@@ -49,8 +64,7 @@ const questions = [
 function LandingBrand() {
   return (
     <Link href="/" className={styles.brand} aria-label="Scribsy home">
-      <Activity size={22} strokeWidth={2} />
-      Scribsy
+      <Wordmark />
     </Link>
   );
 }
@@ -68,10 +82,10 @@ export default function Home() {
             <Link href="/contact">Contact</Link>
           </nav>
           <div className={styles.navActions}>
+            <ThemeToggle compact />
             <Link href="/login">Sign in</Link>
-            <Link href="/register">Create account</Link>
-            <Link href="/sample-visit" className={styles.primaryButton}>
-              Try a sample visit
+            <Link href="/register" className={styles.primaryButton}>
+              Create account
             </Link>
           </div>
           <details className={styles.mobileMenu}>
@@ -93,52 +107,43 @@ export default function Home() {
       <main>
         <section id="top" className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>AI scribe for clinicians</p>
-            <h1>Talk to your patient. Scribsy drafts the SOAP note.</h1>
+            <p className={styles.eyebrow}>
+              <AudioLines size={19} /> AI scribe for clinicians
+            </p>
+            <h1>
+              Talk to your patient. <span>Scribsy drafts the SOAP note.</span>
+            </h1>
             <p className={styles.lead}>
-              Record or upload the visit. Get a structured draft — Subjective,
-              Objective, Assessment, Plan. Edit it, approve it, export it.
+              Record a visit, upload audio, or type your notes. Review the
+              transcript and edit your draft before you sign off.
             </p>
             <div className={styles.heroActions}>
               <Link href="/sample-visit" className={styles.primaryButton}>
-                Try a sample visit
+                Try a sample visit <ArrowRight size={18} />
               </Link>
-              <a href="#how" className={styles.secondaryButton}>
-                See how it works
-              </a>
+              <DemoLoginButton className={styles.secondaryButton} />
             </div>
             <p className={styles.assurance}>
-              <ShieldCheck size={18} />
-              Every generated note stays in review until you finalize it.
+              <ShieldCheck size={17} /> Both demos use fictional data. No
+              account needed.
             </p>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <DemoLoginButton className={styles.demoButton} />
-              <Link href="/register" className={`${styles.demoButton} inline-flex items-center`}>
-                Create an account
-              </Link>
-            </div>
           </div>
           <div className={styles.heroPreview}>
             <ClinicalNote
-              title="Sample visit · Right ankle injury"
-              metadata="09:42 · 6 min 18 s"
+              title="Right ankle injury"
+              metadata="Sample visit · 06:18"
               transcript={SAMPLE_TRANSCRIPT}
               soap={SAMPLE_SOAP}
               compact
               illustration
-              caption="Illustrative sample. Not real patient data."
+              caption="Fictional patient"
               actions={
-                <>
-                  <Link
-                    href="/sample-visit?edit=1"
-                    className={styles.smallSecondary}
-                  >
-                    Edit
-                  </Link>
-                  <Link href="/sample-visit" className={styles.smallPrimary}>
-                    Approve & export
-                  </Link>
-                </>
+                <Link
+                  href="/sample-visit?edit=1"
+                  className={styles.sampleAction}
+                >
+                  Edit sample draft <ArrowUpRight size={15} />
+                </Link>
               }
             />
           </div>
@@ -146,18 +151,21 @@ export default function Home() {
         <section id="how" className={styles.process}>
           <div className={styles.sectionInner}>
             <div className={styles.sectionIntro}>
-              <h2>Three steps. You sign off on the last one.</h2>
+              <h2>From conversation to signed note.</h2>
               <p>
-                Keep the familiar SOAP format, with a clearer path from the
-                visit to your record.
+                Scribsy organizes the visit into four sections. You check the
+                details before anything is finalized.
               </p>
             </div>
             <ol className={styles.steps}>
               {steps.map((step) => (
                 <li key={step.number}>
-                  <span className={styles.stepNumber}>
-                    {step.number} · {step.stage}
-                  </span>
+                  <div className={styles.stepNumber}>
+                    <step.icon size={24} />{" "}
+                    <span>
+                      {step.number} / {step.stage}
+                    </span>
+                  </div>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
                   <span className={styles.stepDetail}>{step.detail}</span>
@@ -168,11 +176,8 @@ export default function Home() {
         </section>
         <section className={styles.boundaries}>
           <div>
-            <h2>A first draft, not a second opinion.</h2>
-            <p>
-              Scribsy helps organize the documentation. Clinical judgment stays
-              with you, and so does the signature.
-            </p>
+            <h2>You decide what goes in the record.</h2>
+            <p>The draft stays editable until you approve and finalize it.</p>
           </div>
           <div className={styles.boundaryColumns}>
             <div>

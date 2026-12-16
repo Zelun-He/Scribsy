@@ -1,317 +1,217 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { 
-  UserPlusIcon, 
-  MagnifyingGlassIcon,
-  PencilIcon,
-  TrashIcon,
-  PhoneIcon,
-  EnvelopeIcon,
-  MapPinIcon,
-  CalendarIcon,
-  EyeIcon
-} from '@heroicons/react/24/outline';
-import { apiClient } from '@/lib/api';
-import { Patient } from '@/types';
-import { calculateAgeFromISO, formatLocalDate } from '@/utils/date';
+import { useEffect, useState, useCallback, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowRight, Pencil, Search, Trash2, UserPlus } from "lucide-react";
+import { apiClient } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { patientName } from "@/lib/dashboard";
+import type { Patient } from "@/types";
+import { formatDateOfBirthWithAge } from "@/utils/date";
+import styles from "../dashboard/dashboard.module.css";
+import directory from "./patients.module.css";
 
-export default function PatientsPage() {
-  const router = useRouter();
+function PatientDirectory() {
+  const { user } = useAuth();
+  const recent = useSearchParams().get("drill") === "active";
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [filteredPatients, setFilteredPatients] = useState<Patient[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [drill, setDrill] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState("");
 
-  useEffect(() => {
-    fetchPatients();
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      const d = url.searchParams.get('drill');
-      setDrill(d);
-    }
-  }, []);
-
-  const shouldTreatAsEmptyState = (message: string) => {
-    const normalized = message.toLowerCase();
-    return (
-      normalized.includes('404') ||
-      normalized.includes('not found') ||
-      normalized.includes('no patients')
-    );
-  };
-
-  const fetchPatients = async () => {
+  const refresh = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError("");
     try {
-      const fetchedPatients = await apiClient.getPatients();
-      setPatients(fetchedPatients);
-      setError('');
-    } catch (err) {
-      console.warn('Patients list unavailable, showing empty state:', err);
-      // New accounts should see an empty state rather than an error banner.
-      setPatients([]);
-      setError('');
+      setPatients(await apiClient.getPatients());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t load patients.");
     } finally {
       setLoading(false);
     }
-  };
-
-  const filterPatients = useCallback(() => {
-    let filtered = patients;
-
-    if (searchQuery) {
-      filtered = patients.filter(patient =>
-        patient.first_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        patient.last_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        patient.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        patient.phone_number?.includes(searchQuery)
-      );
-    }
-
-    if (drill === 'active') {
-      // Heuristic: consider patients with recent updates as active in the last 30 days
-      const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
-      filtered = filtered.filter(p => new Date(p.updated_at).getTime() >= cutoff);
-    }
-
-    setFilteredPatients(filtered);
-  }, [patients, searchQuery, drill]);
+  }, [user]);
 
   useEffect(() => {
-    filterPatients();
-  }, [patients, searchQuery, filterPatients]);
+    void refresh();
+  }, [refresh]);
 
-  const deletePatient = async (patientId: number) => {
-    if (!confirm('Are you sure you want to delete this patient?')) return;
-
-    setDeleteLoading(patientId.toString());
+  const deletePatient = async (patient: Patient) => {
+    if (user?.is_demo || deleting !== null) return;
+    if (!window.confirm(`Delete ${patientName(patient)} (ID ${patient.id})?`))
+      return;
+    setDeleting(patient.id);
+    setDeleteError("");
     try {
-      await apiClient.deletePatient(patientId);
-      setPatients(patients.filter(patient => patient.id !== patientId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete patient');
+      await apiClient.deletePatient(patient.id);
+      setPatients((current) => current.filter((p) => p.id !== patient.id));
+    } catch (e) {
+      setDeleteError(
+        e instanceof Error ? e.message : "Couldn’t delete this patient.",
+      );
     } finally {
-      setDeleteLoading(null);
+      setDeleting(null);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
-
-  const calculateAge = (dateOfBirth: string) => calculateAgeFromISO(dateOfBirth);
-
-  if (loading) {
-    return (
-      <DashboardLayout>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-600"></div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
+  if (!user) return null;
+  const query = search.trim().toLowerCase();
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const matches = patients.filter((patient) => {
+    if (recent && new Date(patient.updated_at).getTime() < cutoff) return false;
+    return [
+      patientName(patient),
+      patient.email,
+      patient.phone_number,
+      String(patient.id),
+    ].some((value) => value?.toLowerCase().includes(query));
+  });
   return (
-    <DashboardLayout>
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-              Patient Management
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
-              Manage patient information and demographics
-            </p>
-          </div>
-          <Link href="/patients/new">
-            <Button>
-              <UserPlusIcon className="w-4 h-4 mr-2" />
-              Add Patient
-            </Button>
-          </Link>
+    <div className={styles.dashboard}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>Clinical workspace</p>
+          <h1>Patients</h1>
         </div>
-
-        {error && (
-          <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-md p-4">
-            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-          </div>
+        {!user.is_demo && (
+          <Link className={styles.primaryButton} href="/patients/new">
+            <UserPlus size={17} /> Add patient
+          </Link>
         )}
+      </header>
 
-        {/* Search */}
-        <Card>
-          <CardContent className="py-6">
-            <div className="flex justify-center pt-8">
-              <div className="w-full max-w-md relative">
-                <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  placeholder="Search patients by name, email, or phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Patients List */}
-        {filteredPatients.length > 0 ? (
-          <div className="grid gap-6">
-            {filteredPatients.map((patient) => (
-              <div key={patient.id} className="cursor-pointer" onClick={() => router.push(`/patients/${patient.id}`)}>
-                <Card className="hover:shadow-md transition-shadow">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle className="text-xl hover:text-slate-600 transition-colors">
-                        {patient.first_name} {patient.last_name}
-                      </CardTitle>
-                      <CardDescription className="mt-2">
-                        Patient ID: #{patient.id}
-                      </CardDescription>
-                    </div>
-                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <Link href={`/patients/${patient.id}`}>
-                        <Button variant="ghost" size="sm" title="View Profile & Notes">
-                          <EyeIcon className="w-4 h-4" />
-                        </Button>
-                      </Link>
-                      <Link href={`/patients/${patient.id}/edit`}>
-                        <Button variant="ghost" size="sm" title="Edit Patient">
-                          <PencilIcon className="w-4 h-4" />
-                        </Button>
-                      </Link>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          deletePatient(patient.id);
-                        }}
-                        disabled={deleteLoading === patient.id.toString()}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        {deleteLoading === patient.id.toString() ? (
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
-                        ) : (
-                          <TrashIcon className="w-4 h-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Demographics */}
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                        Demographics
-                      </h4>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon className="w-4 h-4 text-gray-400" />
-                          <span className="text-gray-600 dark:text-gray-400">
-                            DOB: {formatLocalDate(patient.date_of_birth)} ({calculateAge(patient.date_of_birth)} years old)
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Contact Information */}
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                        Contact Information
-                      </h4>
-                      <div className="space-y-2 text-sm">
-                        {patient.phone_number && (
-                          <div className="flex items-center gap-2">
-                            <PhoneIcon className="w-4 h-4 text-gray-400" />
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {patient.phone_number}
-                            </span>
-                          </div>
-                        )}
-                        {patient.email && (
-                          <div className="flex items-center gap-2">
-                            <EnvelopeIcon className="w-4 h-4 text-gray-400" />
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {patient.email}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Address */}
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                        Address
-                      </h4>
-                      <div className="space-y-2 text-sm">
-                        {patient.address && (
-                          <div className="flex items-start gap-2">
-                            <MapPinIcon className="w-4 h-4 text-gray-400 mt-0.5" />
-                            <div className="text-gray-600 dark:text-gray-400">
-                              <div>{patient.address}</div>
-                              {patient.city && patient.state && (
-                                <div>{patient.city}, {patient.state} {patient.zip_code}</div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                        {!patient.address && (
-                          <span className="text-gray-400 italic">No address on file</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <CardContent className="text-center py-20">
-              <div className="pt-16">
-                <UserPlusIcon className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {searchQuery ? 'No patients found' : 'No patients yet'}
-                </h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {searchQuery 
-                    ? 'Try adjusting your search query.' 
-                    : 'Get started by adding your first patient.'
-                  }
-                </p>
-                <div className="mt-6">
-                  <Link href="/patients/new">
-                    <Button>
-                      <UserPlusIcon className="w-4 h-4 mr-2" />
-                      Add Patient
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <div className={styles.filterBar}>
+        <label className={styles.search}>
+          <Search size={17} aria-hidden="true" />
+          <input
+            type="search"
+            autoComplete="off"
+            aria-label="Search patients"
+            placeholder="Name, ID, email or phone"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        {recent && (
+          <Link className={styles.rowLink} href="/patients">
+            Updated in 30 days · Show all
+          </Link>
+        )}
+        {!loading && !error && (
+          <span role="status" className={styles.muted}>
+            {matches.length} {matches.length === 1 ? "patient" : "patients"}
+          </span>
         )}
       </div>
-    </DashboardLayout>
+
+      {deleteError && (
+        <div role="alert" className={styles.error}>
+          {deleteError}
+        </div>
+      )}
+      {error ? (
+        <div role="alert" className={styles.error}>
+          {error}
+          <button onClick={() => void refresh()}>Retry</button>
+        </div>
+      ) : loading ? (
+        <p className={styles.loading} role="status">
+          Loading patients…
+        </p>
+      ) : (
+        <section aria-label="Patient directory" className={styles.reviewCard}>
+          {matches.length ? (
+            matches.map((patient) => {
+              const name = patientName(patient);
+              const location = [
+                patient.address,
+                patient.city,
+                patient.state,
+                patient.zip_code,
+              ]
+                .filter(Boolean)
+                .join(", ");
+              return (
+                <article className={directory.patient} key={patient.id}>
+                  <div>
+                    <h2>
+                      <Link href={`/patients/${patient.id}`}>{name}</Link>
+                    </h2>
+                    <p className={styles.muted}>
+                      ID {patient.id} · DOB{" "}
+                      {formatDateOfBirthWithAge(patient.date_of_birth)}
+                    </p>
+                  </div>
+                  <div className={directory.contact}>
+                    {patient.phone_number && <p>{patient.phone_number}</p>}
+                    {patient.email && <p>{patient.email}</p>}
+                    {location && <p>{location}</p>}
+                  </div>
+                  <div className={directory.actions}>
+                    <Link
+                      className={styles.rowLink}
+                      href={`/patients/${patient.id}`}
+                      aria-label={`Open chart for ${name}`}
+                    >
+                      Open chart <ArrowRight size={15} />
+                    </Link>
+                    {!user.is_demo && (
+                      <>
+                        <Link
+                          href={`/patients/${patient.id}/edit`}
+                          aria-label={`Edit ${name}`}
+                          title="Edit patient"
+                        >
+                          <Pencil size={16} />
+                        </Link>
+                        <button
+                          onClick={() => void deletePatient(patient)}
+                          disabled={deleting !== null}
+                          aria-label={`Delete ${name}`}
+                          title="Delete patient"
+                        >
+                          {deleting === patient.id ? (
+                            "Deleting…"
+                          ) : (
+                            <Trash2 size={16} />
+                          )}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            <div className={styles.empty}>
+              <h2>
+                {query || recent ? "No matching patients" : "No patients yet"}
+              </h2>
+              {query ? (
+                <button
+                  className={styles.secondaryButton}
+                  onClick={() => setSearch("")}
+                >
+                  Clear search
+                </button>
+              ) : (
+                !user.is_demo && <Link href="/patients/new">Add patient</Link>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   );
-} 
+}
+
+export default function PatientsPage() {
+  return (
+    <Suspense fallback={<p className="p-6">Loading patients…</p>}>
+      <PatientDirectory />
+    </Suspense>
+  );
+}
