@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { AudioLines, FileText } from "lucide-react";
 import type { SOAPNote } from "@/types";
 import { SOAP_SECTIONS, TranscriptLine } from "@/lib/sample-visit";
+import { SourceReader } from "./source-reader";
 import styles from "./clinical-note.module.css";
 
 interface ClinicalNoteProps {
@@ -13,7 +14,8 @@ interface ClinicalNoteProps {
   sourceLabel?: string;
   soap: SOAPNote;
   plainNote?: string;
-  approvedCount?: number;
+  approvals?: Partial<Record<keyof SOAPNote, boolean>>;
+  transcriptOnly?: boolean;
   finalized?: boolean;
   compact?: boolean;
   illustration?: boolean;
@@ -23,7 +25,7 @@ interface ClinicalNoteProps {
   transcriptTools?: ReactNode;
   draftTools?: ReactNode;
   actions?: ReactNode;
-  caption?: string;
+  caption?: ReactNode;
   children?: ReactNode;
 }
 
@@ -34,7 +36,8 @@ export function ClinicalNote({
   sourceLabel = "Transcript",
   soap,
   plainNote,
-  approvedCount,
+  approvals,
+  transcriptOnly = false,
   finalized = false,
   compact = false,
   illustration = false,
@@ -48,6 +51,14 @@ export function ClinicalNote({
   children,
 }: ClinicalNoteProps) {
   const [showSource, setShowSource] = useState(false);
+  const approvedCount = approvals
+    ? SOAP_SECTIONS.filter((section) => approvals[section.key]).length
+    : undefined;
+  const sourceVisible = Array.isArray(transcript)
+    ? transcript.length > 0
+    : !!transcript.trim() &&
+      (plainNote === undefined || transcript.trim() !== plainNote.trim());
+  const split = sourceVisible && !transcriptOnly;
   const draftLabel = finalized
     ? "Finalized note"
     : plainNote !== undefined
@@ -55,7 +66,9 @@ export function ClinicalNote({
       : "SOAP draft";
   return (
     <figure
-      data-source={showSource}
+      data-source={transcriptOnly || (split && showSource)}
+      data-split={split}
+      data-result={!compact}
       className={`${styles.card} ${compact ? styles.compact : ""}`}
       aria-label={
         illustration
@@ -80,111 +93,133 @@ export function ClinicalNote({
         </div>
         {metadata && <span className={styles.meta}>{metadata}</span>}
       </header>
-      <div className={styles.switcher} role="group" aria-label="Visit view">
-        <button
-          type="button"
-          aria-pressed={!showSource}
-          onClick={() => setShowSource(false)}
-        >
-          <FileText size={16} /> {draftLabel}
-        </button>
-        <button
-          type="button"
-          aria-pressed={showSource}
-          onClick={() => setShowSource(true)}
-        >
-          <AudioLines size={16} /> {sourceLabel}
-        </button>
-        {compact && <span className={styles.status}>Needs review</span>}
-      </div>
+      {split && (
+        <div className={styles.switcher} role="group" aria-label="Visit view">
+          <button
+            type="button"
+            aria-pressed={!showSource}
+            onClick={() => setShowSource(false)}
+          >
+            <FileText size={16} /> {draftLabel}
+          </button>
+          <button
+            type="button"
+            aria-pressed={showSource}
+            onClick={() => setShowSource(true)}
+          >
+            <AudioLines size={16} /> {sourceLabel}
+          </button>
+          {compact && <span className={styles.status}>Needs review</span>}
+        </div>
+      )}
       <div className={styles.columns}>
-        <section className={styles.transcript} aria-label={sourceLabel}>
-          <div className={styles.panelHeading}>
-            <h2>{sourceLabel}</h2>
-            {transcriptTools}
-          </div>
-          {Array.isArray(transcript) ? (
-            transcript.map((line, index) => (
-              <p key={index} className={styles.transcriptLine}>
-                {line.time && <time>{line.time}</time>}
-                <span>
-                  {line.speaker && <b>{line.speaker} </b>}
-                  {line.text}
-                </span>
-              </p>
-            ))
-          ) : transcript.trim() ? (
-            <div className={styles.rawTranscript}>{transcript}</div>
-          ) : (
-            <div className={styles.noTranscript}>
-              <p>No recording transcript attached.</p>
-              <p>You can still review and finalize a manually written note.</p>
+        {sourceVisible && (
+          <section className={styles.transcript} aria-label={sourceLabel}>
+            <div className={styles.panelHeading}>
+              <h2>
+                {!compact && <AudioLines size={17} aria-hidden="true" />}
+                {sourceLabel}
+              </h2>
+              {transcriptTools}
             </div>
-          )}
-        </section>
-        <section className={styles.draft} aria-label={draftLabel}>
-          <div className={styles.panelHeading}>
-            <h2>{draftLabel}</h2>
-            <span
-              className={`${styles.status} ${finalized || approvedCount === SOAP_SECTIONS.length ? styles.finalStatus : ""}`}
-            >
-              {finalized ? (
-                "Approved & finalized"
-              ) : approvedCount !== undefined ? (
-                <span role="status">
-                  {approvedCount} of {SOAP_SECTIONS.length} sections approved
-                </span>
-              ) : (
-                "Needs your review"
-              )}
-            </span>
-          </div>
-          {draftTools}
-          {plainNote !== undefined ? (
-            <p className={styles.rawTranscript}>{plainNote}</p>
-          ) : (
-            <div className={styles.sections}>
-              {SOAP_SECTIONS.map((section) => (
-                <div className={styles.section} key={section.key}>
-                  <span className={styles.letter} aria-hidden="true">
-                    {section.letter}
+            {!compact ? (
+              <SourceReader source={transcript} label={sourceLabel} />
+            ) : Array.isArray(transcript) ? (
+              transcript.map((line, index) => (
+                <p key={index} className={styles.transcriptLine}>
+                  {line.time && <time>{line.time}</time>}
+                  <span>
+                    {line.speaker && <b>{line.speaker} </b>}
+                    {line.text}
                   </span>
-                  <div className={styles.sectionBody}>
-                    {!compact && (
-                      <div className={styles.sectionHeading}>
-                        <h3>{section.title}</h3>
-                        {sectionControls?.(section.key)}
-                      </div>
-                    )}
-                    {editing ? (
-                      <textarea
-                        aria-label={section.title}
-                        rows={4}
-                        value={soap[section.key]}
-                        onChange={(event) =>
-                          onSectionChange?.(section.key, event.target.value)
-                        }
-                      />
-                    ) : (
-                      <p
-                        className={
-                          !soap[section.key]?.trim() ? styles.missing : ""
-                        }
-                      >
-                        {soap[section.key]?.trim() ||
-                          "Not yet documented. Review the source and complete this section."}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
+                </p>
+              ))
+            ) : (
+              <div className={styles.rawTranscript}>{transcript}</div>
+            )}
+          </section>
+        )}
+        {!transcriptOnly && (
+          <section className={styles.draft} aria-label={draftLabel}>
+            <div className={styles.panelHeading}>
+              <h2>
+                {!compact && <FileText size={17} aria-hidden="true" />}
+                {draftLabel}
+              </h2>
+              <span
+                className={`${styles.status} ${approvals ? styles.reviewProgress : ""} ${finalized || approvedCount === SOAP_SECTIONS.length ? styles.finalStatus : ""}`}
+              >
+                {finalized ? (
+                  "Approved & finalized"
+                ) : approvedCount !== undefined ? (
+                  <span role="status" className={styles.progress}>
+                    {approvedCount} of {SOAP_SECTIONS.length} sections approved
+                    <span className={styles.steps} aria-hidden="true">
+                      {SOAP_SECTIONS.map(({ key }) => (
+                        <span key={key} data-done={!!approvals?.[key]} />
+                      ))}
+                    </span>
+                  </span>
+                ) : (
+                  "Needs your review"
+                )}
+              </span>
             </div>
-          )}
-          {children}
-          {!compact && actions && (
-            <div className={styles.actions}>{actions}</div>
-          )}
-        </section>
+            {draftTools}
+            {plainNote !== undefined ? (
+              !sourceVisible && plainNote.trim() ? (
+                <SourceReader source={plainNote} label={sourceLabel} />
+              ) : (
+                <p className={styles.rawTranscript}>{plainNote}</p>
+              )
+            ) : (
+              <div className={styles.sections}>
+                {SOAP_SECTIONS.map((section) => (
+                  <div
+                    className={styles.section}
+                    key={section.key}
+                    data-approved={!!approvals?.[section.key]}
+                  >
+                    <span className={styles.letter} aria-hidden="true">
+                      {section.letter}
+                    </span>
+                    <div className={styles.sectionBody}>
+                      {!compact && (
+                        <div className={styles.sectionHeading}>
+                          <h3>{section.title}</h3>
+                          {sectionControls?.(section.key)}
+                        </div>
+                      )}
+                      {editing ? (
+                        <textarea
+                          aria-label={section.title}
+                          rows={4}
+                          value={soap[section.key]}
+                          onChange={(event) =>
+                            onSectionChange?.(section.key, event.target.value)
+                          }
+                        />
+                      ) : (
+                        <p
+                          className={
+                            !soap[section.key]?.trim() ? styles.missing : ""
+                          }
+                        >
+                          {soap[section.key]?.trim() ||
+                            "Not yet documented. Review the source and complete this section."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {children}
+            {!compact && actions && (
+              <div className={styles.actions}>{actions}</div>
+            )}
+          </section>
+        )}
       </div>
       {caption && (
         <figcaption className={styles.caption}>

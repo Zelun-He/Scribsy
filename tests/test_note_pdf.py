@@ -27,8 +27,37 @@ def test_pdf_keeps_sections_sources_and_finalized_status():
     text = "\n".join(page.extract_text() for page in pdf.pages)
     for value in ("FINALIZED NOTE", "Avery Test", "Dr. Example", "Subjective", "Objective",
                   "Assessment", "Plan", "pain < 5 & no fever", "Original visit notes.",
-                  "Patient: Pain started yesterday."):
+                  "Patient: Pain started yesterday.", "SIGNED", "Oct 13, 2026 at 00:00 UTC"):
         assert value in text
+    assert text.count("Patient: Pain started yesterday.") == 1
+    assert text.count("Original visit notes.") == 1
+
+
+def test_pdf_does_not_repeat_transcript_or_generated_sections():
+    source = "Patient: Sample source."
+    note = make_note(content=source + "\n\n=== GENERATED SOAP NOTE ===\nPlan: Follow-up documented.",
+                     transcript=source)
+    pdf = PdfReader(BytesIO(build_note_pdf(note, None, "Dr. Example")))
+    text = "\n".join(page.extract_text() for page in pdf.pages)
+    assert text.count(source) == 1
+    assert text.count("Follow-up documented.") == 1
+    assert "GENERATED SOAP NOTE" not in text
+    assert "Visit transcript" in text
+    assert "Visit notes" not in text
+    assert "Patient #7" in text
+
+
+def test_pdf_preserves_transcript_only_once_without_summary():
+    source = "Patient: Sample source."
+    for content in (source, "", "   "):
+        note = make_note(content=content, transcript=source, soap_subjective=None,
+                         soap_objective=None, soap_assessment=None, soap_plan=None)
+        pdf = PdfReader(BytesIO(build_note_pdf(note, None, "Dr. Example")))
+        text = "\n".join(page.extract_text() for page in pdf.pages)
+        assert text.count(source) == 1
+        assert "Clinical notes" in text
+        assert "Subjective" not in text
+        assert "FINALIZED NOTE" not in text
 
 
 def test_pdf_paginates_without_losing_end_of_long_text():
@@ -43,3 +72,5 @@ def test_pdf_paginates_without_losing_end_of_long_text():
     assert "DRAFT / REQUIRES CLINICIAN REVIEW" in text
     for index, page in enumerate(pdf.pages, 1):
         assert f"PAGE {index}" in page.extract_text()
+        assert "DRAFT / REQUIRES CLINICIAN REVIEW" in page.extract_text()
+        assert "PATIENT 7" in page.extract_text()

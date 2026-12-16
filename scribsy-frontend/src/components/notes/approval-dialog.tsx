@@ -20,9 +20,11 @@ export function ApprovalDialog({
   const [confirmed, setConfirmed] = useState(false);
   useEffect(() => {
     if (open) {
-      setConfirmed(false);
       ref.current?.showModal();
-    } else ref.current?.close();
+    } else {
+      ref.current?.close();
+      setConfirmed(false);
+    }
   }, [open]);
   return (
     <dialog

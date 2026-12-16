@@ -37,11 +37,11 @@ export const SAMPLE_TRANSCRIPT: TranscriptLine[] = [
 
 export const SAMPLE_SOAP: SOAPNote = {
   subjective:
-    "34-year-old reports right ankle inversion injury 2 days ago. Lateral swelling, pain with weight-bearing. Denies numbness or tingling.",
+    "Rolled the right ankle playing basketball on Saturday. Reports swelling and pain when walking. Denies numbness or tingling.",
   objective:
-    "Swelling and tenderness over right ATFL. No bony tenderness at posterior malleolus or base of 5th metatarsal.",
+    "Tenderness over the lateral ligament. No tenderness at the malleoli or the fifth metatarsal.",
   assessment: "Right lateral ankle sprain. Ottawa ankle rules negative.",
-  plan: "RICE, NSAIDs as tolerated, ankle brace. Return if unable to bear weight or no improvement in 1–2 weeks.",
+  plan: "Rest, ice, compression and elevation. Ankle brace and anti-inflammatory medication as tolerated. Return if unable to bear weight or if symptoms do not improve in 1–2 weeks.",
 };
 
 export const SOAP_SECTIONS = [

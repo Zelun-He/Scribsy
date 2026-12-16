@@ -496,8 +496,8 @@ export default function NotePage() {
         transcript={note.transcript || rawSource}
         sourceLabel={note.transcript ? "Transcript" : "Visit notes"}
         soap={soap}
-        plainNote={!hasSoap && !editing ? rawSource : undefined}
-        approvedCount={canEdit && hasSoap ? SOAP_SECTIONS.filter(({ key }) => approved[key]).length : undefined}
+        plainNote={!hasSoap && !editing ? rawSource || note.transcript || "" : undefined}
+        approvals={canEdit && hasSoap ? approved : undefined}
         finalized={finalized}
         editing={editing}
         onSectionChange={(key, value) =>
@@ -515,7 +515,7 @@ export default function NotePage() {
           canEdit && !editing && soap[key]?.trim() ? (
             <button
               className={styles.reviewButton}
-              aria-label={`Approve ${key}`}
+              aria-label={`${approved[key] ? "Approved" : "Approve"} ${key}`}
               aria-pressed={!!approved[key]}
               onClick={() =>
                 setApproved((previous) => ({
@@ -651,7 +651,7 @@ export default function NotePage() {
           </button>
         )}
       </div>
-      {rawSource && note.transcript && (
+      {rawSource && note.transcript && rawSource !== note.transcript.trim() && (
         <details className={styles.details}>
           <summary>Visit notes</summary>
           <div>

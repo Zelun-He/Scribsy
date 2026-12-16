@@ -41,6 +41,9 @@ const isSOAPNote = (value: unknown): value is SOAPNote => {
   );
 };
 
+const hasDraftText = (value: unknown): value is SOAPNote =>
+  isSOAPNote(value) && [value.subjective, value.objective, value.assessment, value.plan].some(field => field.trim());
+
 const EMPTY_NEW_DRAFT = { content: '', selectedPatientId: '', visitId: '', noteType: '', status: 'pending_review', transcription: '', patientFirstName: '', patientLastName: '', patientDOB: '', patientPhone: '', patientEmail: '', patientAddress: '', soap_subjective: '', soap_objective: '', soap_assessment: '', soap_plan: '', audioName: '' };
 
 function NewNotePageContent() {
@@ -111,7 +114,7 @@ function NewNotePageContent() {
       setPatientAddress(saved.patientAddress);
       setRecoveredAudioName(saved.audioName);
       const restoredSoap = { subjective: saved.soap_subjective, objective: saved.soap_objective, assessment: saved.soap_assessment, plan: saved.soap_plan };
-      setSoapNote(Object.values(restoredSoap).some(Boolean) ? restoredSoap : null);
+      setSoapNote(hasDraftText(restoredSoap) ? restoredSoap : null);
     },
   });
 
@@ -157,7 +160,8 @@ function NewNotePageContent() {
       jumpToResult.current = false;
     } else if (jumpToResult.current && !isGeneratingSoap && !isTranscribing) {
       jumpToResult.current = false;
-      generatedResult.current?.focus();
+      generatedResult.current?.focus({ preventScroll: true });
+      generatedResult.current?.scrollIntoView({ block: 'start' });
     }
   }, [error, isGeneratingSoap, isTranscribing]);
 
@@ -175,48 +179,24 @@ function NewNotePageContent() {
       return;
     }
 
-    console.log('Starting transcription with file:', audioFile.name);
-    
     setIsTranscribing(true);
     setError('');
     
     try {
-      console.log('Transcribing audio...');
-
       const response = await apiClient.transcribeAudio(
         audioFile,
         true // Always summarize when transcribing
       );
 
       jumpToResult.current = true;
-      setTranscription(response.transcript);
+      setTranscription(response.transcript?.trim() ? response.transcript : '');
 
-      // Handle the summary response - convert dictionary to SOAPNote object
-      if (response.summary) {
-        // Convert the dictionary response to SOAPNote object
-        const soapNoteData = response.summary;
-        if (isSOAPNote(soapNoteData)) {
-          setSoapNote({
-            subjective: soapNoteData.subjective,
-            objective: soapNoteData.objective,
-            assessment: soapNoteData.assessment,
-            plan: soapNoteData.plan
-          });
-        } else {
-          setSoapNote(null);
-        }
-      } else {
-        console.log('No summary received');
-        setSoapNote(null);
-      }
-
-      // Check for summary error and show it to the user
-      if (response.summary_error) {
-        if (response.summary_error.includes("OpenAI API key")) {
-          setError(`Transcription completed successfully! However, SOAP note generation requires an OpenAI API key. Please contact your administrator to configure the OpenAI API key in the server environment.`);
-        } else {
-          setError(`Transcription completed, but SOAP generation failed: ${response.summary_error}`);
-        }
+      // A successful transcription can arrive without a usable summary.
+      const summary = response.summary;
+      const usable = hasDraftText(summary);
+      setSoapNote(usable ? summary : null);
+      if (!response.transcript?.trim() && !usable) {
+        setError('No transcript was returned. Check the recording and try again.');
       }
     } catch (err) {
       console.error('Transcription error:', err);
@@ -238,6 +218,10 @@ function NewNotePageContent() {
     setError('');
     try {
       const summary = await apiClient.summarizeNoteText(sourceText);
+      if (!hasDraftText(summary)) {
+        setError('No SOAP sections were returned. Review the visit text and try again.');
+        return;
+      }
       jumpToResult.current = true;
       setSoapNote(summary);
       show('SOAP note generated');
@@ -425,7 +409,7 @@ function NewNotePageContent() {
                   />
                   <div className={styles.generateRow}>
                     <p>{transcription ? 'Generate from the transcript. Typed notes are saved separately.' : 'Generate a SOAP draft from your notes.'}</p>
-                    <Button type="button" variant="secondary" onClick={generateSoapFromConversation}
+                    <Button id="generate-soap" type="button" variant="secondary" onClick={generateSoapFromConversation}
                       disabled={!!draft.pending || isCapturingAudio || isTranscribing || loading || !hasSource}
                       loading={isGeneratingSoap} aria-busy={isGeneratingSoap}>
                       <SparklesIcon className={styles.buttonIcon} aria-hidden="true" />
@@ -498,11 +482,13 @@ function NewNotePageContent() {
 
             {(transcription || soapNote) && <div ref={generatedResult} tabIndex={-1} role="region" aria-label="Generated visit draft">
               <ClinicalNote
-              title="Visit result · Draft for review"
+              title={soapNote ? "Visit draft" : "Transcript ready"}
+              transcriptOnly={!soapNote}
               transcript={transcription || content}
               sourceLabel={transcription ? 'Transcript' : 'Visit notes'}
               soap={soapNote || { subjective: '', objective: '', assessment: '', plan: '' }}
-              caption="Save the note to review, edit, approve, and export it."
+              caption={soapNote ? "Save the draft to edit and approve each section." :
+                <span role="status">The SOAP draft is unavailable. Save the transcript for review or <a className="underline" href="#generate-soap">go to Generate SOAP</a> to try again.</span>}
             /></div>}
             {createdNoteId && <TimingControl noteId={createdNoteId} />}
 

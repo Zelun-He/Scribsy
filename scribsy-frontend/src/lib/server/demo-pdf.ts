@@ -15,6 +15,7 @@ export async function demoNotePDF(note: Note): Promise<ArrayBuffer> {
     title: `${note.patient_first_name || "Demo"} ${note.patient_last_name || "patient"}`,
     subtitle: `${isFinalized(note) ? "Finalized" : "Draft"} fictional note ${note.id} / ${note.note_type}`,
     plainText: Object.values(soap).some(Boolean) ? undefined : note.content,
+    transcript: note.transcript,
     loadFont: async (filename) =>
       new Uint8Array(
         await readFile(join(process.cwd(), "public", "fonts", filename)),
