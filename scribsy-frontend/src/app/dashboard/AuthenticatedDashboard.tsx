@@ -1,62 +1,117 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Mic,
-  Upload,
-  PenLine,
-  Search,
-  CheckCircle2,
-  CalendarDays,
-  RefreshCw,
   ArrowRight,
-  Clock3,
-  ChevronDown,
-  ClipboardCheck,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  Moon,
+  RefreshCw,
+  Search,
+  Sun,
+  Sunrise,
 } from "lucide-react";
+import type { Appointment } from "@/types";
 import { useAuth } from "@/lib/auth";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import {
-  DashboardData,
-  isFinalized,
+  type DashboardData,
   needsReview,
-  noteStage,
-  noteStages,
   notesUrl,
   parseDate,
   patientName,
   previewDashboard,
   sameDay,
   timeLabel,
-  weekDays,
 } from "@/lib/dashboard";
-import { NoteRow } from "./NoteRow";
-import styles from "./dashboard.module.css";
+import { initials, reviewLabel, todayOverview } from "@/lib/today";
+import { VisitCard } from "./VisitCard";
+import d from "./dashboard.module.css";
+import s from "./today.module.css";
 
-const EMPTY: DashboardData = { patients: [], notes: [], appointments: [] };
-const modes = [
-  {
-    value: "record",
-    label: "Record visit",
-    hint: "Mic, live in the room",
-    icon: Mic,
-  },
-  {
-    value: "upload",
-    label: "Upload audio",
-    hint: "MP3, WAV, M4A",
-    icon: Upload,
-  },
-  {
-    value: "type",
-    label: "Type notes",
-    hint: "Shorthand is fine",
-    icon: PenLine,
-  },
-] as const;
+const empty: DashboardData = { notes: [], appointments: [], patients: [] };
+function Shortcut({
+  label,
+  value,
+  total,
+  hint,
+  shortHint,
+  tone,
+  href,
+}: {
+  label: string;
+  value: number;
+  total?: number;
+  hint: string;
+  shortHint: string;
+  tone: string;
+  href: string;
+}) {
+  const progress = total !== undefined;
+  const count = progress && total ? value + "/" + total : String(value);
+  const size =
+    count.length >= 6
+      ? s.largeCount
+      : count.length >= 4
+        ? s.longFraction
+        : count.length === 3
+          ? s.fraction
+          : "";
+  return (
+    <Link
+      href={href}
+      className={s.metric + " " + tone}
+      aria-label={
+        label + ", " + value + (total ? " of " + total : "") + ", " + hint
+      }
+    >
+      <span className={s.circle} aria-hidden="true">
+        <svg viewBox="0 0 82 82">
+          <circle
+            cx="41"
+            cy="41"
+            r="37"
+            stroke="currentColor"
+            fill="none"
+            opacity=".23"
+            strokeWidth={progress ? 4.5 : 2.5}
+          />
+          {total !== 0 && (
+            <circle
+              cx="41"
+              cy="41"
+              r="37"
+              stroke="currentColor"
+              fill="none"
+              strokeWidth={progress ? 4.5 : 2.5}
+              pathLength="100"
+              strokeDasharray={
+                total ? `${(100 * value) / total} 100` : undefined
+              }
+              strokeLinecap="round"
+              transform="rotate(-90 41 41)"
+            />
+          )}
+        </svg>
+        <span className={s.scoreNumeral + " " + size}>{count}</span>
+      </span>
+      <span className={s.metricCaption}>
+        <span>
+          {label}
+          <ChevronRight size={14} />
+        </span>
+        <small>{hint}</small>
+        <small className={s.shortMetric}>{shortHint}</small>
+      </span>
+    </Link>
+  );
+}
 
 export default function AuthenticatedDashboard({
   preview = false,
@@ -64,647 +119,439 @@ export default function AuthenticatedDashboard({
   preview?: boolean;
 }) {
   const { user } = useAuth();
-  const router = useRouter();
   const { show } = useToast();
-  const [data, setData] = useState<DashboardData>(EMPTY);
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<"record" | "upload" | "type">("record");
-  const [selectedPatient, setSelectedPatient] = useState<string | null>(null);
-  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const [updated, setUpdated] = useState<Date | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [query, setQuery] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
-
+  const [retrying, setRetrying] = useState(false);
+  const request = useRef(0);
+  const checkPending = useRef(false);
+  const invalidateRefresh = useCallback(() => ++request.current, []);
   const refresh = useCallback(async () => {
-    if (preview) {
-      setData(previewDashboard());
-      setLoading(false);
-      return;
-    }
-    if (!user) return;
+    if ((!preview && !user) || checkPending.current) return;
+    const id = invalidateRefresh();
     try {
-      const snapshot = await apiClient.getDashboard();
+      const snapshot = preview
+        ? previewDashboard()
+        : await apiClient.getDashboard();
+      if (request.current !== id) return;
       setData(snapshot);
       setError("");
+      setUpdated(new Date());
       window.dispatchEvent(
         new CustomEvent("scribsy:review-count", {
           detail: snapshot.notes.filter(needsReview).length,
         }),
       );
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not load your dashboard.",
-      );
+    } catch {
+      if (request.current === id) setError("Could not refresh your dashboard.");
     } finally {
-      setLoading(false);
+      if (request.current === id) setRetrying(false);
     }
-  }, [preview, user]);
+  }, [preview, user, invalidateRefresh]);
 
   useEffect(() => {
     void refresh();
-    const onFocus = () => {
+    const tick = () => {
       setNow(new Date());
-      void refresh();
+      if (!preview) void refresh();
     };
-    window.addEventListener("focus", onFocus);
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-      void refresh();
-    }, 60000);
+    window.addEventListener("focus", tick);
+    const timer = window.setInterval(tick, 60000);
     return () => {
-      window.removeEventListener("focus", onFocus);
+      invalidateRefresh();
       window.clearInterval(timer);
+      window.removeEventListener("focus", tick);
     };
-  }, [refresh]);
+  }, [refresh, preview, invalidateRefresh]);
 
-  const patientMap = useMemo(
-    () => new Map(data.patients.map((patient) => [patient.id, patient])),
-    [data.patients],
+  const patients = useMemo(
+    () => new Map((data?.patients ?? []).map((p) => [p.id, p])),
+    [data],
   );
-  const appointments = useMemo(
-    () =>
-      [...data.appointments].sort(
-        (a, b) =>
-          parseDate(a.scheduled_at).getTime() -
-          parseDate(b.scheduled_at).getTime(),
-      ),
-    [data.appointments],
-  );
-  const nextAppointment = appointments.find(
-    (appt) =>
-      parseDate(appt.scheduled_at) >= now &&
-      !["cancelled", "completed"].includes(appt.status || ""),
-  );
-  const minutesUntilVisit = nextAppointment
-    ? Math.ceil(
-        (parseDate(nextAppointment.scheduled_at).getTime() - now.getTime()) /
-          60000,
-      )
-    : 0;
-  const nextPatient = nextAppointment
-    ? patientMap.get(nextAppointment.patient_id)
-    : undefined;
-  // Suggest the first upcoming patient once. A refresh must never switch the selected visit.
-  useEffect(() => {
-    if (!loading && !error && selectedPatient === null) {
-      setSelectedPatient(nextPatient ? String(nextPatient.id) : "");
-    }
-  }, [loading, error, selectedPatient, nextPatient]);
-  const activePatient = selectedPatient
-    ? patientMap.get(Number(selectedPatient))
-    : undefined;
-  const activePatientId = activePatient ? String(activePatient.id) : "";
-  const selectedVisit =
-    activePatient && nextAppointment?.patient_id === activePatient.id
-      ? nextAppointment
-      : undefined;
-  const lastNote = nextPatient
-    ? data.notes.find(
-        (note) => note.patient_id === nextPatient.id && isFinalized(note),
-      )
-    : undefined;
-  const reviewNotes = data.notes.filter(needsReview);
-  const days = weekDays(selectedDay);
-  const weekStart = weekDays(now)[0];
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekEnd.getDate() + 7);
-  const weekly = data.notes.filter(
-    (note) =>
-      parseDate(note.created_at) >= weekStart &&
-      parseDate(note.created_at) < weekEnd,
-  );
-  const stages = (["draft", "ready", "edited", "finalized"] as const).map(
-    (filter) => ({
-      ...noteStages[filter],
-      value: weekly.filter((note) => noteStage(note) === filter).length,
-      filter,
-    }),
-  );
-  const finalized = data.notes.filter(isFinalized).length;
-  const activeSince = new Date(now);
-  activeSince.setMonth(activeSince.getMonth() - 24);
-  const activePatients = new Set(
-    data.notes
-      .filter(
-        (note) =>
-          parseDate(note.created_at) >= activeSince || needsReview(note),
-      )
-      .map((note) => note.patient_id),
-  ).size;
-  const minutesSaved = data.notes.reduce(
-    (total, note) => total + Math.max(0, note.time_saved_minutes || 0),
+  const day = useMemo(() => todayOverview(data ?? empty, now), [data, now]);
+  const { scheduled, remaining, next, review, signed, today, older } = day;
+  // Keep the current slot in view even when earlier visits are still open.
+  const agendaStart = Math.max(
     0,
+    Math.min(remaining.indexOf(next), remaining.length - 4),
   );
-  const daily = appointments.filter(
-    (appt) =>
-      sameDay(parseDate(appt.scheduled_at), selectedDay) &&
-      appt.status !== "cancelled",
-  );
-  const searchText = query.trim().toLowerCase();
-  const foundPatients = searchText
-    ? data.patients
-        .filter((p) => patientName(p).toLowerCase().includes(searchText))
-        .slice(0, 4)
-    : [];
-  const foundNotes = searchText
-    ? data.notes
-        .filter((n) =>
-          `${patientName(patientMap.get(n.patient_id))} ${n.content} ${n.note_type}`
-            .toLowerCase()
-            .includes(searchText),
-        )
-        .slice(0, 4)
-    : [];
   const destination = (url: string) => (preview ? "/login" : url);
-  const startNote = () => {
+  const start = (mode: string, id: string) => {
+    if (user?.is_demo) return;
     const params = new URLSearchParams({ mode });
-    if (activePatientId) params.set("patient_id", activePatientId);
-    router.push(destination(`/notes/new?${params}`));
+    if (id) params.set("patient_id", id);
+    router.push(destination("/notes/new?" + params));
   };
-  const checkIn = async () => {
+  const checkIn = async (visit: Appointment) => {
     if (preview) {
       router.push("/login");
       return;
     }
-    if (!nextAppointment) return;
+    if (!data || error || !user || user.is_demo || checkPending.current) return;
+    checkPending.current = true;
+    invalidateRefresh();
     setCheckingIn(true);
     try {
-      const updated = await apiClient.checkInAppointment(nextAppointment.id);
-      setData((previous) => ({
-        ...previous,
-        appointments: previous.appointments.map((appt) =>
-          appt.id === updated.id ? updated : appt,
+      // Revalidate the exact slot before writing, even if the tab sat idle.
+      const latest = await apiClient.getDashboard();
+      const slot = latest.appointments.find((a) => a.id === visit.id);
+      if (
+        !slot ||
+        slot.patient_id !== visit.patient_id ||
+        slot.scheduled_at !== visit.scheduled_at ||
+        !sameDay(parseDate(slot.scheduled_at), new Date()) ||
+        ["completed", "cancelled", "checked_in"].includes(slot.status || "")
+      ) {
+        setData(latest);
+        setNow(new Date());
+        setUpdated(new Date());
+        show(
+          slot?.status === "checked_in"
+            ? "Already checked in"
+            : "Visit changed. Check the schedule.",
+        );
+        return;
+      }
+      const result = await apiClient.checkInAppointment(visit.id);
+      setData({
+        ...latest,
+        appointments: latest.appointments.map((a) =>
+          a.id === result.id ? result : a,
         ),
-      }));
+      });
+      setUpdated(new Date());
       show("Patient checked in");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Check-in failed.");
+    } catch {
+      setError("Could not confirm check-in. Refresh to check the appointment.");
     } finally {
       setCheckingIn(false);
+      checkPending.current = false;
     }
   };
   const hour = now.getHours();
+  const night = hour >= 18 || hour < 6;
+  const Icon = night ? Moon : hour < 12 ? Sunrise : Sun;
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-
+  const needle = query.trim().toLowerCase();
+  const foundPatients =
+    needle && data
+      ? data.patients
+          .filter((p) => patientName(p).toLowerCase().includes(needle))
+          .slice(0, 4)
+      : [];
+  const foundNotes =
+    needle && data
+      ? data.notes
+          .filter((n) =>
+            [patientName(patients.get(n.patient_id)), n.note_type, n.content]
+              .join(" ")
+              .toLowerCase()
+              .includes(needle),
+          )
+          .slice(0, 4)
+      : [];
+  const prior = new Date(now);
+  prior.setDate(now.getDate() - 1);
+  function when(value: string) {
+    const stamp = parseDate(value);
+    return sameDay(stamp, now)
+      ? "Today"
+      : sameDay(stamp, prior)
+        ? "Yesterday"
+        : stamp.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year:
+              stamp.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+          });
+  }
+  const clock = (date: Date) =>
+    date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return (
-    <div className={styles.dashboard}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>
-            {now.toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-            })}
-          </p>
-          <h1>
-            {greeting}, {preview ? "Dr. Taylor" : user?.username}
-          </h1>
-        </div>
-        <div
-          className={styles.searchWrap}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              setQuery("");
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setQuery("");
-              event.currentTarget.querySelector("input")?.focus();
-            }
-          }}
-        >
-          <label className={styles.search}>
-            <Search size={17} aria-hidden="true" />
-            <input
-              aria-label="Search patients or notes"
-              placeholder="Search patients or notes"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              type="search"
-              autoComplete="off"
-            />
-          </label>
-          {searchText && (
-            <div className={styles.searchResults} aria-label="Search results">
-              {foundPatients.map((patient) => (
-                <Link
-                  key={`patient-${patient.id}`}
-                  href={destination(`/patients/${patient.id}`)}
-                >
-                  <span>Patient</span>
-                  {patientName(patient)}
-                </Link>
-              ))}
-              {foundNotes.map((note) => (
-                <Link
-                  key={`note-${note.id}`}
-                  href={destination(`/notes/${note.id}`)}
-                >
-                  <span>
-                    Note · {note.note_type} ·{" "}
-                    {parseDate(note.created_at).toLocaleDateString()}
-                  </span>
-                  {patientName(patientMap.get(note.patient_id))}
-                </Link>
-              ))}
-              {!foundPatients.length && !foundNotes.length && (
-                <p>No matching patients or notes.</p>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
-      {error && (
-        <div className={styles.error} role="alert">
-          {error}
-          <button
-            onClick={() => {
-              setLoading(true);
-              void refresh();
+    <div className={s.workspace + (night ? " " + s.dusk : "")}>
+      <div className={s.sceneArt} aria-hidden="true" />
+      <div className={s.pageIn}>
+        <header className={s.welcome}>
+          <div>
+            <p>
+              <Icon size={16} />
+              {now.toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}{" "}
+              <span>·</span> {clock(now)}
+            </p>
+            <h1>
+              {greeting},{" "}
+              {preview
+                ? "Dr. Taylor"
+                : user?.is_demo
+                  ? "Dr. Taylor"
+                  : user?.username}
+            </h1>
+          </div>
+          <div
+            className={d.searchWrap + " " + s.searchBox}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setQuery("");
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setQuery("");
+                event.currentTarget.querySelector("input")?.focus();
+              }
             }}
           >
-            <RefreshCw size={14} /> Retry
-          </button>
-        </div>
-      )}
-      {loading ? (
-        <div className={styles.loading} role="status">
-          Loading your clinical workspace…
-        </div>
-      ) : error && data === EMPTY ? null : (
-        <>
-          <div className={styles.topGrid}>
-            <section
-              className={styles.capture}
-              aria-labelledby="capture-heading"
-            >
-              {user?.is_demo ? (
-                <div className={styles.demoCapture}>
-                  <h2 id="capture-heading">Try a sample visit</h2>
-                  <p>
-                    Follow a fictional visit from transcript to SOAP draft. Edit
-                    the sample and download a PDF without changing this
-                    workspace.
-                  </p>
-                  <div className={styles.nextActions}>
-                    <Link href="/sample-visit" className={styles.primaryButton}>
-                      Review sample <ArrowRight size={16} />
-                    </Link>
-                    <Link href="/sample-visit?edit=1">Edit sample</Link>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <h2 id="capture-heading">Start a clinical note</h2>
-                  <p>
-                    Choose how to capture the visit. You can add patient details
-                    in the editor.
-                  </p>
-                  <div
-                    className={styles.modes}
-                    role="group"
-                    aria-label="Note capture method"
+            <label className={d.search}>
+              <Search size={17} />
+              <input
+                aria-label="Search patients or notes"
+                placeholder="Search patients or notes"
+                type="search"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            {needle && data && (
+              <div className={d.searchResults} aria-label="Search results">
+                {foundPatients.map((patient) => (
+                  <Link
+                    key={patient.id}
+                    href={destination("/patients/" + patient.id)}
                   >
-                    {modes.map((item) => (
-                      <button
-                        key={item.value}
-                        aria-pressed={mode === item.value}
-                        className={
-                          mode === item.value ? styles.selectedMode : ""
-                        }
-                        onClick={() => setMode(item.value)}
-                      >
-                        <item.icon size={16} aria-hidden="true" />
-                        <span>
-                          <strong>{item.label}</strong>
-                          <small>{item.hint}</small>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <label
-                    className={styles.patientLabel}
-                    htmlFor="capture-patient"
+                    <span>Patient</span>
+                    {patientName(patient)}
+                  </Link>
+                ))}
+                {foundNotes.map((note) => (
+                  <Link
+                    key={"note-" + note.id}
+                    href={destination("/notes/" + note.id)}
                   >
-                    Patient <span>Optional</span>
-                  </label>
-                  <div className={styles.launch}>
-                    <div className={styles.patientPicker}>
-                      <div className={styles.patientValue}>
-                        <span aria-hidden="true">
-                          {activePatient
-                            ? patientName(activePatient)
-                            : "Select a patient"}
-                        </span>
-                        {selectedVisit && (
-                          <small id="capture-visit">
-                            {selectedVisit.title || "Visit"}{" "}
-                            <time dateTime={selectedVisit.scheduled_at}>
-                              · {timeLabel(selectedVisit.scheduled_at)}
-                            </time>
-                          </small>
-                        )}
-                      </div>
-                      <ChevronDown size={17} aria-hidden="true" />
-                      <select
-                        id="capture-patient"
-                        aria-describedby={selectedVisit ? "capture-visit" : undefined}
-                        value={activePatientId}
-                        onChange={(event) =>
-                          setSelectedPatient(event.target.value)
-                        }
-                      >
-                        <option value="">Select a patient</option>
-                        {data.patients.map((patient) => (
-                          <option key={patient.id} value={patient.id}>
-                            {patientName(patient)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <button className={styles.startButton} onClick={startNote}>
-                      {mode === "record" ? (
-                        <>
-                          <span className={styles.recordDot} /> Start recording
-                        </>
-                      ) : mode === "upload" ? (
-                        <>
-                          <Upload size={15} /> Choose audio
-                        </>
-                      ) : (
-                        <>
-                          <PenLine size={15} /> Start typing
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </>
-              )}
-            </section>
-            <section className={styles.nextUp} aria-labelledby="next-heading">
-              <div className={styles.sectionTop}>
-                <h2 id="next-heading">
-                  <Clock3 size={18} /> Next visit
-                </h2>
-                {nextAppointment && (
-                  <span className={styles.nextBadge}>
-                    {minutesUntilVisit < 60
-                      ? `In ${Math.max(1, minutesUntilVisit)} min`
-                      : sameDay(parseDate(nextAppointment.scheduled_at), now)
-                        ? "Today"
-                        : parseDate(
-                            nextAppointment.scheduled_at,
-                          ).toLocaleDateString("en-US", {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}
-                  </span>
+                    <span>
+                      Note · {note.note_type} ·{" "}
+                      {parseDate(note.created_at).toLocaleDateString()}
+                    </span>
+                    {patientName(patients.get(note.patient_id))}
+                  </Link>
+                ))}
+                {!foundPatients.length && !foundNotes.length && (
+                  <p>No matching patients or notes.</p>
                 )}
               </div>
-              {nextAppointment && nextPatient ? (
-                <>
-                  <h3>{patientName(nextPatient)}</h3>
-                  <p className={styles.muted}>
-                    {nextAppointment.title || "Visit"} ·{" "}
-                    {parseDate(nextAppointment.scheduled_at).toLocaleDateString(
-                      "en-US",
-                      { month: "short", day: "numeric" },
-                    )}{" "}
-                    · {timeLabel(nextAppointment.scheduled_at)}
-                  </p>
-                  <div className={styles.lastVisit}>
-                    <strong>
-                      {lastNote
-                        ? `Last visit · ${parseDate(lastNote.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-                        : "Patient chart"}
-                    </strong>
-                    <p>
-                      {lastNote
-                        ? `${lastNote.soap_subjective || lastNote.content.slice(0, 160)}${lastNote.soap_plan ? ` Plan: ${lastNote.soap_plan}` : ""}`
-                        : "No finalized visit notes yet. Open the chart for patient details."}
-                    </p>
-                  </div>
-                  <div className={styles.nextActions}>
-                    {!user?.is_demo && (
-                      <button
-                        onClick={() => void checkIn()}
-                        disabled={
-                          checkingIn || nextAppointment.status === "checked_in"
-                        }
+            )}
+          </div>
+        </header>
+        {error && (
+          <div className={d.error + " " + s.alert} role="alert">
+            <span>
+              {error} {updated && "Last updated " + clock(updated) + "."}
+            </span>
+            <button
+              disabled={retrying}
+              onClick={() => {
+                setRetrying(true);
+                void refresh();
+              }}
+            >
+              <RefreshCw size={14} />
+              {retrying ? "Refreshing…" : "Retry"}
+            </button>
+          </div>
+        )}
+        {!data ? (
+          !error && (
+            <div className={s.loading} role="status">
+              Loading your dashboard…
+            </div>
+          )
+        ) : (
+          <>
+            <nav className={s.metrics} aria-label="Today's work">
+              <Shortcut
+                label="Visits left"
+                value={remaining.length}
+                hint={scheduled.length + " scheduled today"}
+                shortHint={scheduled.length + " today"}
+                href={destination("/schedule")}
+                tone={s.iris}
+              />
+              <Shortcut
+                label="Needs review"
+                value={review.length}
+                hint={
+                  older
+                    ? older + " carried over"
+                    : review.length
+                      ? "All from today"
+                      : "Queue clear"
+                }
+                shortHint={
+                  older
+                    ? older + " older"
+                    : review.length
+                      ? "Today"
+                      : "Queue clear"
+                }
+                href={destination("/notes?filter=review")}
+                tone={s.apricot}
+              />
+              <Shortcut
+                label="Finalized"
+                value={signed}
+                total={today.length}
+                hint={today.length ? "Today’s notes" : "No notes yet"}
+                shortHint={today.length ? "Today" : "No notes yet"}
+                href={destination(notesUrl("finalized", "today"))}
+                tone={s.sea}
+              />
+            </nav>
+            <VisitCard
+              {...{ day, data, patients, now, preview, checkIn, start }}
+              demo={!!user?.is_demo}
+              stale={!!error}
+              busy={checkingIn}
+            />
+            <div className={s.columns}>
+              <section
+                className={s.panel + " " + s.reviews}
+                aria-labelledby="queue-heading"
+              >
+                <div className={s.panelHeader}>
+                  <h2 id="queue-heading">
+                    <ClipboardList size={18} />
+                    Review queue
+                  </h2>
+                  <Link href={destination("/notes?filter=review")}>
+                    View all <ArrowRight size={15} />
+                  </Link>
+                </div>
+                {review.length ? (
+                  review.slice(0, 3).map((note) => {
+                    const patient = patients.get(note.patient_id);
+                    return (
+                      <Link
+                        className={s.qRow}
+                        key={note.id}
+                        href={destination(notesUrl("review", "all", note.id))}
                       >
-                        {checkingIn
-                          ? "Checking in…"
-                          : nextAppointment.status === "checked_in"
-                            ? "Checked in"
-                            : "Check in"}
-                      </button>
-                    )}
-                    <Link href={destination(`/patients/${nextPatient.id}`)}>
-                      Open chart
-                    </Link>
+                        <span
+                          className={s.initials + " " + s.apricot}
+                          aria-hidden="true"
+                        >
+                          {initials(patient)}
+                        </span>
+                        <span className={s.identity}>
+                          <b>{patientName(patient)}</b>
+                          <small>
+                            {note.note_type} · {when(note.created_at)} ·{" "}
+                            {timeLabel(note.created_at)}
+                          </small>
+                        </span>
+                        <span className={s.state + " " + s.apricot}>
+                          <i />
+                          {reviewLabel(note)}
+                        </span>
+                        <ChevronRight size={17} className={s.more} />
+                      </Link>
+                    );
+                  })
+                ) : (
+                  <div className={s.emptyState}>
+                    <CheckCircle2 size={30} />
+                    <strong>The review queue is clear</strong>
+                    <p>New drafts will appear here.</p>
                   </div>
-                </>
-              ) : (
-                <div className={styles.empty}>
-                  <CalendarDays size={23} />
-                  <p>No upcoming appointments.</p>
-                  {!user?.is_demo && (
-                    <Link href={destination("/appointments/new")}>
-                      Schedule a visit
-                    </Link>
+                )}
+              </section>
+              <section
+                className={s.panel + " " + s.daily}
+                aria-labelledby="today-heading"
+              >
+                <div className={s.panelHeader}>
+                  <h2 id="today-heading">
+                    <CalendarDays size={18} />
+                    Today’s schedule
+                  </h2>
+                  <Link href={destination("/schedule")}>
+                    Full day <ArrowRight size={15} />
+                  </Link>
+                </div>
+                <div className={s.agenda}>
+                  {remaining.length ? (
+                    remaining
+                      .slice(agendaStart, agendaStart + 4)
+                      .map((appt) => {
+                        const current = appt.id === next?.id;
+                        return (
+                          <Link
+                            key={appt.id}
+                            href={destination("/patients/" + appt.patient_id)}
+                            className={s.aRow + (current ? " " + s.next : "")}
+                          >
+                            <time dateTime={appt.scheduled_at}>
+                              {timeLabel(appt.scheduled_at)}
+                            </time>
+                            <span className={s.pin}>
+                              <i />
+                            </span>
+                            <span className={s.identity}>
+                              <b>
+                                {patientName(patients.get(appt.patient_id))}
+                              </b>
+                              <small>{appt.title || "Visit"}</small>
+                            </span>
+                            {current || appt.status === "checked_in" ? (
+                              <span className={s.state + " " + s.iris}>
+                                {appt.status === "checked_in"
+                                  ? "Checked in"
+                                  : parseDate(appt.scheduled_at) < now
+                                    ? "Earlier"
+                                    : "Next"}
+                              </span>
+                            ) : (
+                              <ChevronRight size={15} className={s.more} />
+                            )}
+                          </Link>
+                        );
+                      })
+                  ) : (
+                    <div className={s.emptyState}>
+                      <CheckCircle2 size={30} />
+                      <strong>
+                        {scheduled.length
+                          ? "All visits complete"
+                          : "No visits scheduled today"}
+                      </strong>
+                      {!user?.is_demo && (
+                        <Link href={destination("/appointments/new")}>
+                          Add appointment <ArrowRight size={14} />
+                        </Link>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </section>
-          </div>
-          <div className={styles.bottomGrid}>
-            <section
-              className={styles.reviewCard}
-              aria-labelledby="review-heading"
-            >
-              <div className={styles.reviewHeader}>
-                <div>
-                  <h2 id="review-heading">
-                    <ClipboardCheck size={19} /> Needs your review{" "}
-                    <span className={styles.count}>{reviewNotes.length}</span>
-                  </h2>
-                  <p className={styles.muted}>
-                    Check each draft before finalizing it.
-                  </p>
-                </div>
-                <Link href={destination("/notes?filter=review")}>
-                  View all <ArrowRight size={14} />
-                </Link>
-              </div>
-              {reviewNotes.length ? (
-                reviewNotes
-                  .slice(0, 4)
-                  .map((note) => (
-                    <NoteRow
-                      key={note.id}
-                      note={note}
-                      patient={patientMap.get(note.patient_id)}
-                      href={destination(notesUrl("review", false, note.id))}
-                    />
-                  ))
-              ) : (
-                <div className={styles.empty}>
-                  <CheckCircle2 size={28} />
-                  <h3>You’re all caught up</h3>
-                  <p>New drafts will appear here for review.</p>
-                </div>
-              )}
-            </section>
-            <section
-              className={styles.todayCard}
-              aria-labelledby="today-heading"
-            >
-              <div className={styles.sectionTop}>
-                <h2 id="today-heading">
-                  <CalendarDays size={18} />
-                  {sameDay(selectedDay, now)
-                    ? "Today"
-                    : selectedDay.toLocaleDateString("en-US", {
-                        weekday: "long",
-                      })}
-                </h2>
-                <Link href={destination("/schedule")}>
-                  Schedule <ArrowRight size={14} />
-                </Link>
-              </div>
-              <div
-                className={styles.days}
-                role="group"
-                aria-label="Select schedule day"
-              >
-                {days.map((day) => (
-                  <button
-                    key={day.toISOString()}
-                    aria-pressed={sameDay(day, selectedDay)}
-                    aria-label={day.toLocaleDateString("en-US", {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                    className={
-                      sameDay(day, selectedDay) ? styles.selectedDay : ""
-                    }
-                    onClick={() => setSelectedDay(day)}
-                  >
-                    <small>
-                      {day.toLocaleDateString("en-US", { weekday: "short" })}
-                    </small>
-                    <strong>{day.getDate()}</strong>
-                    <span>
-                      {data.appointments.some(
-                        (appt) =>
-                          sameDay(parseDate(appt.scheduled_at), day) &&
-                          appt.status !== "cancelled",
-                      )
-                        ? "•"
-                        : "\u00a0"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className={styles.appointments}>
-                {daily.length ? (
-                  daily.map((appt) => (
-                    <Link
-                      className={styles.appointment}
-                      key={appt.id}
-                      href={destination(`/patients/${appt.patient_id}`)}
-                    >
-                      <time>{timeLabel(appt.scheduled_at)}</time>
-                      <div>
-                        <strong>
-                          {patientName(patientMap.get(appt.patient_id))}
-                        </strong>
-                        <small>{appt.title || "Visit"}</small>
-                      </div>
-                      <span
-                        className={`${styles.status} ${appt.status === "checked_in" ? styles.ready : appt.id === nextAppointment?.id ? styles.draft : styles.finalized}`}
-                      >
-                        {appt.status === "checked_in"
-                          ? "Checked in"
-                          : appt.id === nextAppointment?.id
-                            ? "Next"
-                            : appt.status === "completed"
-                              ? "Completed"
-                              : "Visit"}
-                      </span>
-                    </Link>
-                  ))
-                ) : (
-                  <div className={styles.empty}>
-                    <p>No visits scheduled for this day.</p>
-                    {!user?.is_demo && (
-                      <Link href={destination("/appointments/new")}>
-                        Add appointment
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
-          </div>
-          <section className={styles.weekCard} aria-labelledby="week-heading">
-            <div className={styles.sectionTop}>
-              <h2 id="week-heading">This week’s notes</h2>
-              <span className={styles.muted}>{weekly.length} total</span>
+              </section>
             </div>
-            <div className={styles.stages}>
-              {stages.map((stage) => (
-                <Link
-                  key={stage.label}
-                  className={styles.stage}
-                  href={destination(`/notes?filter=${stage.filter}&range=week`)}
-                >
-                  <strong>{stage.value}</strong>
-                  <b>{stage.label}</b>
-                  <small>{stage.hint}</small>
-                </Link>
-              ))}
+            <div className={s.lower}>
+              <Link href={destination(notesUrl("all", "week"))}>
+                <FileText size={16} />
+                This week’s notes <ChevronRight size={15} />
+              </Link>
+              {updated && !preview && <span>Updated {clock(updated)}</span>}
             </div>
-          </section>
-          <section className={styles.metrics} aria-label="Practice totals">
-            <Link href={destination("/notes")}>
-              <h2>Notes generated</h2>
-              <strong>{data.notes.length}</strong>
-              <small>All time</small>
-            </Link>
-            <Link href={destination("/patients")}>
-              <h2>Active patients</h2>
-              <strong>{activePatients}</strong>
-              <small>Recent notes or pending review</small>
-            </Link>
-            <Link href={destination("/notes?filter=finalized")}>
-              <h2>Finalized</h2>
-              <strong>
-                {finalized} <span>of {data.notes.length}</span>
-              </strong>
-              <progress
-                aria-label="Finalized notes"
-                value={finalized}
-                max={Math.max(1, data.notes.length)}
-              />
-            </Link>
-            <Link href={destination("/notes")}>
-              <h2>Est. time saved</h2>
-              <strong>{minutesSaved}m</strong>
-              <small>
-                {data.notes.some((note) => note.time_saved_minutes != null)
-                  ? "Estimated from note timings"
-                  : "No note timings recorded yet"}
-              </small>
-            </Link>
-          </section>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

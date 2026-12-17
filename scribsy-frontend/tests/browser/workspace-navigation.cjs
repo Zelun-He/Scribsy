@@ -103,6 +103,7 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
 
     signedIn = true;
     await page.goto(root + '/dashboard');
+    await button('Change patient or method').click();
     const picker = page.getByRole('combobox', { name: /^Patient/ });
     const visit = page.locator('#capture-visit');
     await visit.waitFor();
@@ -136,7 +137,8 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     await button('Patient required').click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'visit-patient');
     await link('Dashboard').click();
-    await page.locator('a[href*="filter=ready"]').click();
+    await link('This week’s notes').click();
+    await page.locator('a[href*="filter=ready"]').first().click();
     await link('Jamie Example').click();
     await page.getByText('0 of 4 sections approved').waitFor();
     for (const key of ['subjective', 'objective', 'assessment', 'plan']) {

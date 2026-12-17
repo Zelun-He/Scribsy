@@ -116,31 +116,33 @@ export function previewDashboard(): DashboardData {
       patient_id: 201 + index,
       note_type: "Follow-up",
       status: "finalized",
-      signed_at: timestamp(20),
+      signed_at: timestamp(index === 2 ? 20 : 0.25),
       content: "Reviewed visit note.",
-      created_at: timestamp(24 + index),
+      created_at: timestamp(index === 2 ? 26 : 1),
       soap_subjective: "Sore throat for 3 days with low-grade fever.",
       soap_plan: "Rapid strep; recheck if symptoms persist.",
     })),
   ];
-  const at = (hour: number, minute = 0) => {
-    const day = new Date(now);
-    day.setHours(hour, minute, 0, 0);
-    return day.toISOString();
-  };
+  const inMinutes = (minutes: number) =>
+    new Date(now.getTime() + minutes * 60000).toISOString();
   const appointments: Appointment[] = [
-    { id: 401, patient_id: 203, title: "Follow-up", scheduled_at: at(9) },
+    {
+      id: 401,
+      patient_id: 203,
+      title: "Follow-up",
+      scheduled_at: inMinutes(70),
+    },
     {
       id: 402,
       patient_id: 202,
       title: "Consultation",
-      scheduled_at: at(11, 30),
+      scheduled_at: inMinutes(145),
     },
     {
       id: 403,
       patient_id: 201,
       title: "Follow-up",
-      scheduled_at: new Date(now.getTime() + 18 * 60000).toISOString(),
+      scheduled_at: inMinutes(12),
     },
   ].map((appt) => ({
     ...appt,
@@ -193,10 +195,18 @@ export function currentFilter(value: string | null) {
 }
 
 // Only carry the two non-sensitive filters between a list and a detail page.
-export function notesUrl(filter: string, week: boolean, noteId?: number) {
+export function noteRange(value: string | null) {
+  return value === "today" || value === "week" ? value : "all";
+}
+
+export function notesUrl(
+  filter: string,
+  range: ReturnType<typeof noteRange> = "all",
+  noteId?: number,
+) {
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filter", filter);
-  if (week) query.set("range", "week");
+  if (range !== "all") query.set("range", range);
   const path = noteId === undefined ? "/notes" : `/notes/${noteId}`;
   return query.size ? `${path}?${query}` : path;
 }

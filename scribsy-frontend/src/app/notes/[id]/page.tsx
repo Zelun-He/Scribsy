@@ -15,7 +15,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/lib/toast";
-import { isFinalized, parseDate, notesUrl, currentFilter } from "@/lib/dashboard";
+import { isFinalized, parseDate, notesUrl, currentFilter, noteRange } from "@/lib/dashboard";
 import { SOAP_SECTIONS } from "@/lib/sample-visit";
 import { ClinicalNote } from "@/components/notes/clinical-note";
 import { ApprovalDialog } from "@/components/notes/approval-dialog";
@@ -55,7 +55,7 @@ export default function NotePage() {
   const router = useRouter();
   const params = useSearchParams();
   const filter = currentFilter(params.get("filter"));
-  const listHref = notesUrl(filter, params.get("range") === "week");
+  const listHref = notesUrl(filter, noteRange(params.get("range")));
   const { user, loading: authLoading } = useAuth();
   const { show } = useToast();
   const [note, setNote] = useState<Note | null>(null);

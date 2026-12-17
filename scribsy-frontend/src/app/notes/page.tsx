@@ -9,6 +9,8 @@ import { apiClient } from "@/lib/api";
 import {
   DashboardData,
   noteStage,
+  noteRange,
+  sameDay,
   noteFilters,
   currentFilter,
   notesUrl,
@@ -17,6 +19,7 @@ import {
   patientName,
   weekDays,
 } from "@/lib/dashboard";
+import { HistorySummary } from "./HistorySummary";
 import { NoteRow } from "../dashboard/NoteRow";
 import styles from "../dashboard/dashboard.module.css";
 
@@ -25,7 +28,7 @@ function NotesList() {
   const params = useSearchParams();
   const router = useRouter();
   const filter = currentFilter(params.get("filter"));
-  const weekly = params.get("range") === "week";
+  const range = noteRange(params.get("range"));
   const [data, setData] = useState<DashboardData>({
     notes: [],
     patients: [],
@@ -53,7 +56,8 @@ function NotesList() {
   const patients = new Map(
     data.patients.map((patient) => [patient.id, patient]),
   );
-  const start = weekDays(new Date())[0];
+  const now = new Date();
+  const start = weekDays(now)[0];
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
   const notes = data.notes.filter((note) => {
@@ -61,7 +65,12 @@ function NotesList() {
       if (!needsReview(note)) return false;
     } else if (filter !== "all" && noteStage(note) !== filter) return false;
     const created = parseDate(note.created_at);
-    if (weekly && (created < start || created >= end)) return false;
+    if (
+      range === "today" &&
+      (!sameDay(created, now) || note.status === "cancelled")
+    )
+      return false;
+    if (range === "week" && (created < start || created >= end)) return false;
     return [
       patientName(patients.get(note.patient_id)),
       note.note_type,
@@ -75,6 +84,11 @@ function NotesList() {
       .toLowerCase()
       .includes(search.trim().toLowerCase());
   });
+  if (filter === "review")
+    notes.sort(
+      (a, b) =>
+        +parseDate(a.created_at) - +parseDate(b.created_at) || a.id - b.id,
+    );
   const exportPDF = async (id: number) => {
     setExportError(null);
     setBusy(id);
@@ -98,7 +112,11 @@ function NotesList() {
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>
-            {weekly ? "This week" : "Clinical documentation"}
+            {range === "week"
+              ? "This week"
+              : range === "today"
+                ? "Today"
+                : "Clinical documentation"}
           </p>
           <h1>{filter === "review" ? "Review queue" : "Notes history"}</h1>
         </div>
@@ -132,7 +150,7 @@ function NotesList() {
           aria-label="Note status"
           value={filter}
           onChange={(event) =>
-            router.push(notesUrl(event.target.value, weekly), { scroll: false })
+            router.push(notesUrl(event.target.value, range), { scroll: false })
           }
         >
           {noteFilters.map(([key, label]) => (
@@ -143,14 +161,15 @@ function NotesList() {
         </select>
         <select
           aria-label="Date range"
-          value={weekly ? "week" : "all"}
+          value={range}
           onChange={(event) =>
-            router.push(notesUrl(filter, event.target.value === "week"), {
+            router.push(notesUrl(filter, noteRange(event.target.value)), {
               scroll: false,
             })
           }
         >
           <option value="all">All dates</option>
+          <option value="today">Today</option>
           <option value="week">This week</option>
         </select>
       </div>
@@ -159,7 +178,7 @@ function NotesList() {
           {noteFilters.map(([key, label]) => (
             <Link
               key={key}
-              href={notesUrl(key, weekly)}
+              href={notesUrl(key, range)}
               scroll={false}
               aria-current={key === filter ? "page" : undefined}
             >
@@ -173,6 +192,11 @@ function NotesList() {
           </span>
         )}
       </div>
+      {!loading &&
+        !error &&
+        filter === "all" &&
+        range === "week" &&
+        !search && <HistorySummary data={data} week={notes} />}
       <section className={styles.reviewCard} aria-label="Notes">
         {loading ? (
           <p className={styles.loading} role="status">
@@ -184,7 +208,7 @@ function NotesList() {
               key={note.id}
               note={note}
               patient={patients.get(note.patient_id)}
-              href={notesUrl(filter, weekly, note.id)}
+              href={notesUrl(filter, range, note.id)}
             >
               <button
                 onClick={() => void exportPDF(note.id)}
@@ -210,7 +234,7 @@ function NotesList() {
                   ? "You’re all caught up"
                   : "No notes in this view"}
             </h2>
-            {search || weekly || filter !== "all" ? (
+            {search || range !== "all" || filter !== "all" ? (
               <button
                 className={styles.secondaryButton}
                 onClick={() => {
@@ -230,6 +254,9 @@ function NotesList() {
           </div>
         )}
       </section>
+      {!loading && !error && filter === "all" && range === "all" && !search && (
+        <HistorySummary data={data} />
+      )}
     </div>
   );
 }

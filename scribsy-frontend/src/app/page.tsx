@@ -19,28 +19,19 @@ import styles from "./landing.module.css";
 
 const steps = [
   {
-    number: "01",
-    stage: "Capture",
+    title: "Capture",
     icon: AudioLines,
-    title: "Record the visit, or upload it after",
-    text: "Use your microphone during the encounter, upload a recording, or start with typed notes.",
-    detail: "MP3, WAV, M4A or WebM",
+    text: "Record, upload, or type a visit.",
   },
   {
-    number: "02",
-    stage: "Draft",
-    icon: FilePenLine,
-    title: "Get a transcript and a SOAP draft",
-    text: "Scribsy transcribes the conversation, then sorts what was said into Subjective, Objective, Assessment and Plan.",
-    detail: "Review the transcript beside the draft",
-  },
-  {
-    number: "03",
-    stage: "Approve",
+    title: "Review",
     icon: ClipboardCheck,
-    title: "Edit, approve, export",
-    text: "Fix anything that’s off, add what the audio missed, then export when it reads the way you’d write it.",
-    detail: "PDF, plain text or CCD XML",
+    text: "Check each section against the source.",
+  },
+  {
+    title: "Finalize",
+    icon: FilePenLine,
+    text: "Sign and download the finished PDF.",
   },
 ];
 const questions = [
@@ -105,70 +96,61 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <section id="top" className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>
-              <AudioLines size={19} /> AI scribe for clinicians
-            </p>
-            <h1>
-              Talk to your patient. <span>Scribsy drafts the SOAP note.</span>
-            </h1>
-            <p className={styles.lead}>
-              Record a visit, upload audio, or type your notes. Review the
-              transcript and edit your draft before you sign off.
-            </p>
-            <div className={styles.heroActions}>
-              <Link href="/sample-visit" className={styles.primaryButton}>
-                Try a sample visit <ArrowRight size={18} />
-              </Link>
-              <DemoLoginButton className={styles.secondaryButton} />
-            </div>
-            <p className={styles.assurance}>
-              <ShieldCheck size={17} /> Both demos use fictional data. No
-              account needed.
-            </p>
-          </div>
-          <div className={styles.heroPreview}>
-            <ClinicalNote
-              title="Right ankle injury"
-              metadata="Sample visit · 06:18"
-              transcript={SAMPLE_TRANSCRIPT}
-              soap={SAMPLE_SOAP}
-              compact
-              illustration
-              caption="Fictional patient"
-              actions={
-                <Link
-                  href="/sample-visit?edit=1"
-                  className={styles.sampleAction}
-                >
-                  Edit sample draft <ArrowUpRight size={15} />
+        <section id="top" className={styles.horizon}>
+          <div className={styles.hero}>
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}>
+                <AudioLines size={19} /> AI scribe for clinicians
+              </p>
+              <h1>
+                Talk to your patient. <span>Scribsy drafts the SOAP note.</span>
+              </h1>
+              <p className={styles.lead}>
+                Record a visit, upload audio, or type your notes. Compare the
+                draft with the transcript before you sign.
+              </p>
+              <div className={styles.heroActions}>
+                <Link href="/sample-visit" className={styles.primaryButton}>
+                  Try a sample visit <ArrowRight size={18} />
                 </Link>
-              }
-            />
+                <DemoLoginButton className={styles.secondaryButton} />
+              </div>
+              <p className={styles.assurance}>
+                <ShieldCheck size={17} /> Fictional data. No account needed.
+              </p>
+            </div>
+            <div className={styles.heroPreview}>
+              <ClinicalNote
+                title="Right ankle injury"
+                metadata="Sample visit · 06:18"
+                transcript={SAMPLE_TRANSCRIPT}
+                soap={SAMPLE_SOAP}
+                compact
+                illustration
+                caption="Fictional patient"
+                actions={
+                  <Link
+                    href="/sample-visit?edit=1"
+                    className={styles.sampleAction}
+                  >
+                    Edit sample draft <ArrowUpRight size={15} />
+                  </Link>
+                }
+              />
+            </div>
           </div>
         </section>
         <section id="how" className={styles.process}>
           <div className={styles.sectionInner}>
             <div className={styles.sectionIntro}>
               <h2>From conversation to signed note.</h2>
-              <p>
-                Scribsy organizes the visit into four sections. You check the
-                details before anything is finalized.
-              </p>
             </div>
             <ol className={styles.steps}>
               {steps.map((step) => (
-                <li key={step.number}>
-                  <div className={styles.stepNumber}>
-                    <step.icon size={24} />{" "}
-                    <span>
-                      {step.number} / {step.stage}
-                    </span>
-                  </div>
+                <li key={step.title}>
+                  <step.icon size={22} aria-hidden="true" />
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
-                  <span className={styles.stepDetail}>{step.detail}</span>
                 </li>
               ))}
             </ol>
