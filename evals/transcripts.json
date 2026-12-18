@@ -1,0 +1,81 @@
+{
+  "visits_sha256": "07df32e9849e8612ece2d2aedea7a8b77275197181af94c91f876dabebed98ea",
+  "revisions": {
+    "tiny": "d90ca5fe260221311c53c58e660288d3deb8d356",
+    "base": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+  },
+  "versions": {
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.9.4",
+    "av": "18.1.0"
+  },
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "audio_sha256": {
+    "ankle-slt": "79785b2aad98879f59bf9bc8c9cca8fb4bf19562811931d7c0e5474a05468237",
+    "ankle-rms": "73841272a3b3a4492f54d158d97b940b2664e1a8783eba4663305744e3efc283",
+    "wrist-slt": "2ae7a3bcf2f3b84c5b70650e2522d4fd0bec0610f26cab812869f73f111d3cf6",
+    "wrist-rms": "5a8928f22f85648d5c78000074f7bb8edcc1976b5d3e03996000dbeaa2f948ae",
+    "headache-slt": "02393a959687ebba2de9df8cb3ead90000e0249689168635e19cd063cd3507c1",
+    "headache-rms": "37a3873a5ba0a89e335bb63ca4e5777990cfa5ef91b229c211acc76683b2c79a",
+    "sleep-slt": "bc52e8d128cadb5cf93c60ec4fe905c51d36f787ddaaa6ca61541d4ae19c9f31",
+    "sleep-rms": "1b2be546690a7d1d5a389f2a94e0c5855a084982caec4dd846e4b91935870a38",
+    "skin-slt": "fac480a122fa025cc6446db68797826b531baafc45260d66f57299b7f804b151",
+    "skin-rms": "0ac81cba1b9c815451928fb640252dc86bb789508b9a7f218943eaad81af11d6",
+    "hearing-slt": "32e996eea50f2069eb9273e3f980924533a3345b61353788f1c1404a85d091e8",
+    "hearing-rms": "a2e5c00f155fb229635a3a346a8f94993035aae2476301233466dd22a4c474e5",
+    "back-slt": "7622178dadbde9eb5ee3b913782b68e6d4ffc486ee35259d29d0088fdbb32abc",
+    "back-rms": "05de671c66c8a0c16eb9fd57405b24d860bb8122cf72d0fbb40a5138314938e0",
+    "cough-slt": "b84e806c00235f16553c9f52544d18c04decf3910dbe2cf7b403e268a1cacb1a",
+    "cough-rms": "2713b328438a61365d4a33484061dd453e0740329a2410df079074f18935cb2e",
+    "knee-slt": "a6ed1e6105088b9e43fc54fc7facbedc400e2274742291997e7270b66e5bd7ad",
+    "knee-rms": "d0630f4414d6b3811640412f14c55de04f01dd33196774735f7b11ad228eeebf",
+    "vision-slt": "c42d92f4705deda9eb5e940156fdf206f8c9b636ffb2bda6d788daaee9d8124b",
+    "vision-rms": "08d82e6e34b3202557f1193dba44d5b9a698c085c8398fd1a22f7fb85f30fb85"
+  },
+  "predictions": {
+    "tiny": {
+      "ankle-slt": "I twisted my right ankle on Saturday, it hurts to walk but I have no numbness, the clinician saw mild swelling on the outside of the ankle.",
+      "ankle-rms": "I twisted my right ankle on Saturday, it hurts to walk but I have no numbness, the clinicians are mild swelling on the outside of the ankle.",
+      "wrist-slt": "My left wrist has been sore for three days after the move, I can still hold a cup, the exam showed no bruising and the visit ended there.",
+      "wrist-rms": "My left wrist has been sore for three days after the move I can still hold a cup, the exam showed no bruising and the visit ended there.",
+      "headache-slt": "The headaches started yesterday afternoon, I have no fever and light bothers me, the clinician asked me to keep a diary and call on Friday.",
+      "headache-rms": "The headache started yesterday afternoon. I have no fever and light bothers me. The clinician asked me to keep a diary and call on Friday.",
+      "sleep-slt": "I wake up twice and I and feel tired in the morning. This started two weeks ago. We agreed to review my sleep log at the next visit.",
+      "sleep-rms": "I wake up twice a nighthand feel tired in the morning. This started two weeks ago. We agreed to review my sleep blog at the next visit.",
+      "skin-slt": "The Rache on my left arm started after I changed soaps, the exam showed ricekin, the clinician called it contact dermatitis and scheduled to follow up.",
+      "skin-rms": "The rash on my left arm started after her i changed soaps, the exam showed briskin, the clinician called it contacted dermatitis and scheduled to follow up.",
+      "hearing-slt": "I noticed ringing in my ride after the concert, I have no dizziness, the clinician's scheduled a hearing test for next Monday.",
+      "hearing-rms": "I noticed ringing in my right ear after the concert. I have no designous, the clinicians scheduled to hearing test for next Monday.",
+      "back-slt": "I have lower back pain after a lifting a box, I have no weakness in either leg, the clinician documented a muscle strain.",
+      "back-rms": "I have lower back pain after lifting the box, I have no weakness in either leg, the clinician documented a muscle strain.",
+      "cough-slt": "I have had a dry cough for five days, there is no chest pain, that is everything I wanted to tell you before the exam.",
+      "cough-rms": "I have had a dry cough for five days, there is no chest pain that is everything I wanted to tell you before the exam.",
+      "knee-slt": "My left knee hurts when I climb stairs on exam there was no swelling, the clinician plans to review the results in 10 days.",
+      "knee-rms": "My left knee hurts when I climb stairs, on exam there was no swelling, the clinician plans to review the results in 10 days.",
+      "vision-slt": "I get blurry vision in the afternoon after using the computer, I have no IP in, we booked an i-exam for next month.",
+      "vision-rms": "I get blurry vision in the afternoon after using the computer. I have no IP in. We booked 10 I exam for next month."
+    },
+    "base": {
+      "ankle-slt": "I twisted my right ankle on Saturday, it hurts to walk but I have no numbness. The clinician saw mild swelling on the outside of the ankle.",
+      "ankle-rms": "I twisted my right ankle unsatherty. It hurts to walk but I have no numbness. The clinician's a mild swelling on the outside of the ankle.",
+      "wrist-slt": "My left wrist has been sore for three days after the move. I can still hold a cup. The exam showed no bruising and the visit ended there.",
+      "wrist-rms": "My left wrist has been sore for three days after the move. I can still hold a cup. The exam showed no bruising and the visit ended there.",
+      "headache-slt": "The headache started yesterday afternoon. I have no fever and light bothers me. The clinician asked me to keep a diary and call on Friday.",
+      "headache-rms": "The headache started yesterday afternoon. I have no fever and light bothers me. The clinician asked me to keep a diary and call on Friday.",
+      "sleep-slt": "I wake up twice a night and feel tired in the morning. This started two weeks ago. We agreed to review my sleep log at the next visit.",
+      "sleep-rms": "I wake up twice a night and feel tired in the morning. This started two weeks ago. We agreed to review my sleep blog at the next visit.",
+      "skin-slt": "The rash on my left arm started after I changed soaps. The exam showed dry skin. The clinician called it contact dermatitis since scheduled to follow up.",
+      "skin-rms": "The rash on my left arm started after I changed soaps. The exam showed brisket. The clinician called it contact dermatitis and scheduled to follow up.",
+      "hearing-slt": "I noticed ringing in my ride after the concert. I have no dizziness. The clinicians scheduled a hearing test for next Monday.",
+      "hearing-rms": "I noticed ringing in my right ear after the concert. I have no dizziness. The clinician's scheduled hearing test for next Monday.",
+      "back-slt": "I have lower back pain after a lifting of docks. I have no weakness in either leg. The clinician documented a muscle strain.",
+      "back-rms": "I have lower back pain after lifting the box. I have no weakness in the upper leg. The clinician documented a muscle strain.",
+      "cough-slt": "I have had a dry cough for five days, there is no chest pain. That is everything I wanted to tell you before the exam.",
+      "cough-rms": "I have had a dry cuff for 5 days. There is no chest pain. That is everything I wanted to tell you before the exam.",
+      "knee-slt": "My left knee hurts when I climb stairs. On exam there was no swelling. The clinician plans to review the results in 10 days.",
+      "knee-rms": "My left knee hurts when I climb stairs. On exam there was no swelling. The clinician plans to review the results in 10 days.",
+      "vision-slt": "I get blurry vision in the afternoon after using the computer, I have no IPane. We booked an eye exam for next month.",
+      "vision-rms": "I get blurry vision in the afternoon after using the computer. I have no eye pain. We book 10 eye exams for next month."
+    }
+  }
+}

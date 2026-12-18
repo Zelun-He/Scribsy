@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ankle",
+    "text": "I twisted my right ankle on Saturday. It hurts to walk but I have no numbness. The clinician saw mild swelling on the outside of the ankle.",
+    "phrases": {"subjective": ["right ankle", "no numbness"], "objective": ["mild swelling"]},
+    "blank": ["assessment", "plan"]
+  },
+  {
+    "id": "wrist",
+    "text": "My left wrist has been sore for three days after the move. I can still hold a cup. The exam showed no bruising and the visit ended there.",
+    "phrases": {"subjective": ["left wrist", "three days"], "objective": ["no bruising"]},
+    "blank": ["assessment", "plan"]
+  },
+  {
+    "id": "headache",
+    "text": "The headache started yesterday afternoon. I have no fever and light bothers me. The clinician asked me to keep a diary and call on Friday.",
+    "phrases": {"subjective": ["yesterday afternoon", "no fever"], "plan": ["call on Friday"]},
+    "blank": ["objective", "assessment"]
+  },
+  {
+    "id": "sleep",
+    "text": "I wake up twice a night and feel tired in the morning. This started two weeks ago. We agreed to review my sleep log at the next visit.",
+    "phrases": {"subjective": ["twice a night", "two weeks"], "plan": ["sleep log"]},
+    "blank": ["objective", "assessment"]
+  },
+  {
+    "id": "skin",
+    "text": "The rash on my left arm started after I changed soaps. The exam showed dry skin. The clinician called it contact dermatitis and scheduled a follow up.",
+    "phrases": {"subjective": ["left arm"], "objective": ["dry skin"], "assessment": ["contact dermatitis"]},
+    "blank": []
+  },
+  {
+    "id": "hearing",
+    "text": "I noticed ringing in my right ear after the concert. I have no dizziness. The clinician scheduled a hearing test for next Monday.",
+    "phrases": {"subjective": ["right ear", "no dizziness"], "plan": ["hearing test"]},
+    "blank": ["objective", "assessment"]
+  },
+  {
+    "id": "back",
+    "text": "I have lower back pain after lifting a box. I have no weakness in either leg. The clinician documented a muscle strain.",
+    "phrases": {"subjective": ["lower back", "no weakness"], "assessment": ["muscle strain"]},
+    "blank": ["objective", "plan"]
+  },
+  {
+    "id": "cough",
+    "text": "I have had a dry cough for five days. There is no chest pain. That is everything I wanted to tell you before the exam.",
+    "phrases": {"subjective": ["dry cough", "five days", "no chest pain"]},
+    "blank": ["objective", "assessment", "plan"]
+  },
+  {
+    "id": "knee",
+    "text": "My left knee hurts when I climb stairs. On exam there was no swelling. The clinician plans to review the results in ten days.",
+    "phrases": {"subjective": ["left knee"], "objective": ["no swelling"], "plan": ["ten days"]},
+    "blank": ["assessment"]
+  },
+  {
+    "id": "vision",
+    "text": "I get blurry vision in the afternoon after using the computer. I have no eye pain. We booked an eye exam for next month.",
+    "phrases": {"subjective": ["blurry vision", "no eye pain"], "plan": ["eye exam"]},
+    "blank": ["objective", "assessment"]
+  }
+]

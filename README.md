@@ -2,7 +2,7 @@
 
 Scribsy turns visit audio or typed notes into a draft a clinician can check against the source, edit, and finalize. The draft follows the SOAP format (Subjective, Objective, Assessment, Plan).
 
-**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [Run locally](#run-locally)
+**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [See model results](evals/README.md) · [Run locally](#run-locally)
 
 ## Review a visit without an account
 
@@ -25,6 +25,17 @@ flowchart LR
 ```
 
 [Next.js on Vercel](scribsy-frontend/next.config.js) serves the public demo under `/api/demo` and forwards other API requests to [FastAPI on Railway](app/main.py). For an account visit, faster-whisper transcribes audio on the API server. Typed notes skip that step. When the user requests a draft, the API sends text to OpenAI and [validates four string fields with Pydantic](app/services/ai_summary.py). A valid response can still contain factual errors, so the clinician reviews the source before signing.
+
+## How well does transcription preserve visit details?
+
+The [transcription benchmark](evals/README.md) runs the same 20 synthetic recordings through Scribsy's real inference code. Two voices read ten fictional visits. Each script has three phrases to check, including “right ear” and “no dizziness.”
+
+| Whisper model | Word error rate | Exact phrase matches |
+| --- | ---: | ---: |
+| Tiny (default) | 6.3% | 48/60 |
+| Base | 5.3% | 54/60 |
+
+Base recovered “no dizziness” in one recording but changed “dry cough” to “dry cuff” in another. Both models heard “right ear” as “ride” in the same clip. [Inspect the transcripts](evals/transcripts.json) or run `python -m evals.score --misses` offline. These results cover synthetic speech only. SOAP draft quality remains unmeasured.
 
 ## Engineering decisions
 
@@ -96,9 +107,9 @@ From the repository root with the Python environment active, run the API workflo
 
 ```bash
 python -m pip install pytest httpx pypdf
-python -m pytest -q tests/test_dashboard_workflow.py tests/test_note_pdf.py
+python -m pytest -q tests/test_dashboard_workflow.py tests/test_note_pdf.py tests/test_evaluation.py
 cd scribsy-frontend
 npm run test:api
 ```
 
-The backend tests use [temporary SQLite storage](tests/conftest.py) and substitute test responses for inference. They check application behavior. Measuring transcription accuracy or clinical quality would require a separate evaluation.
+The backend tests use [temporary SQLite storage](tests/conftest.py). Workflow tests substitute test responses for inference. The [evaluation tests](tests/test_evaluation.py) rescore saved transcripts and check how the SOAP scorer handles missing or misplaced details.
