@@ -59,28 +59,40 @@
 }
 /* Match the artwork's focal point without stretching the solar disk. */
 .sceneArt {
+  --mist: #e7eefa;
   mask-image: linear-gradient(#000 0%, #000 78%, transparent);
   background-image: url("/landscapes/light.webp");
-}
-:global(.dark) .sceneArt {
-  background-image: url("/landscapes/morning.webp");
-}
-.workspace.dusk .sceneArt {
-  background-image: url("/landscapes/night.webp");
-}
-.sceneArt {
   position: absolute;
   pointer-events: none;
   z-index: -1;
   inset: 0 0 auto;
-  height: 407px;
+  height: clamp(407px, 12vw + 246px, 434px);
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 75% var(--disc-y, 36%);
   background-color: #685f98;
 }
+:global(.dark) .sceneArt,
+.workspace.dusk .sceneArt {
+  --mist: #192644;
+  background-image: url("/landscapes/morning.webp");
+}
+.workspace.dusk .sceneArt {
+  background-image: url("/landscapes/night.webp");
+}
 .dusk {
   --disc-y: 30%;
+}
+/* The shoreline is 59% down the artwork. Fade it under the rings only. */
+.sceneArt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 76% 38% at left 59%,
+    var(--mist) 73%,
+    transparent
+  );
 }
 .sceneArt:after {
   content: "";
@@ -986,6 +998,23 @@
   .metrics {
     margin-top: 32px;
   }
+  /* The rings span the full width here. Keep the sun above the row. */
+  .workspace .sceneArt {
+    height: 424px;
+    background-size: auto 77%;
+    background-position: 72% -24px;
+    background-color: var(--tint);
+  }
+  .workspace.dusk .sceneArt {
+    background-position-y: -5px;
+  }
+  .sceneArt::before {
+    background: linear-gradient(
+      transparent 107px,
+      var(--mist) 160px 186px,
+      transparent 264px
+    );
+  }
 }
 @container today (max-width:570px) {
   .pageIn {
@@ -1001,12 +1030,6 @@
   .welcome h1 {
     font-size: clamp(25px, 6.5cqw, 30px);
     margin-top: 7px;
-  }
-  .workspace .sceneArt {
-    height: 424px;
-    background-size: auto 83%;
-    background-position: 73% 0%;
-    background-color: var(--tint);
   }
   .metrics {
     display: grid;
@@ -1138,10 +1161,6 @@
   }
   .metrics {
     margin-top: 38px;
-  }
-  .workspace .sceneArt {
-    background-position: 72% -24px;
-    background-size: auto 77%;
   }
   .aRow .state {
     white-space: normal;
