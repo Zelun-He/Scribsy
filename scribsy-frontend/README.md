@@ -1,62 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Scribsy frontend
 
-## Note drafts and generation
+[Project overview](../README.md) · [Live sample](https://scribsy.vercel.app/sample-visit) · [Local API setup](../README.md#account-workspace)
 
-Editable existing notes autosave after one second without typing. Saves are
-serialized, and a completed request never replaces newer editor text. Failed
-saves retain the current text and expose Retry. Finalized and demo records stay
-read-only.
-
-New and existing drafts keep account/note-scoped recovery copies in this tab's
-sessionStorage for up to 24 hours. Refresh offers Restore or Discard; audio files
-are not stored and must be reattached. Sign-out warns about unsaved changes and
-clears recovery copies. Page close and application links warn about unsaved work.
-Recovery is a convenience, not a substitute for a confirmed server save.
-
-The animated NewNoteLink is the sidebar entry point to note creation. SOAP
-and transcription actions use standard buttons with request-driven loading and
-disabled states. The creation page separates capture, patient details, results,
-and saving with explicit grid gaps, including inside its disabled fieldset.
-
-Run `npm run test:api` for client/recovery tests. With a production frontend
-running and Playwright installed, run `node tests/browser/workflow-smoke.cjs` for
-the autosave/recovery/loading browser checks. Set PLAYWRIGHT_MODULE and
-CHROMIUM_PATH if the development environment supplies those outside this project.
-Browser tests isolate account and AI calls with fictional fixtures.
-
-## Getting Started
-
-Authentication is handled by the backend user database. Create an account from `/register` or seed users in the API database before signing in.
-
-First, run the development server:
+Run the commands below from `scribsy-frontend/` with Node.js 22 or 24 and npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). Choose **Try a sample visit** to edit a prepared note, or **View demo dashboard** to explore a fictional schedule and review queue.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Which code handles a visit?
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Entry point | Data and behavior |
+| --- | --- |
+| [Sample visit](src/app/sample-visit/page.tsx) | The browser loads [prepared excerpts](src/lib/sample-visit.ts). Selecting a timestamp highlights a quote on desktop or expands it inline on a phone. [jsPDF](src/lib/sample-export.ts) builds a local PDF. Resetting the sample discards edits. |
+| [Demo dashboard](src/lib/demo-data.ts) | The [Next.js route handler](src/app/api/demo/%5B...path%5D/route.ts) serves fictional records and exports. It rejects changes to records, uploads, and AI requests. |
+| [Account workspace](src/lib/api.ts) | The client sends requests through the [Next.js rewrite](next.config.js) to FastAPI. Account registration, saved visits, and live inference require the backend. |
 
-## Learn More
+Set `BACKEND_URL` before starting development or building for production. Development defaults to `http://127.0.0.1:8000`. Production builds default to Railway. Set `DEMO_ENABLED=false` on the frontend to disable its dashboard demo API. The standalone sample still works.
 
-To learn more about Next.js, take a look at the following resources:
+## What happens to unsaved text?
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The [existing note editor](src/components/notes/note-editor.tsx) waits one second after typing stops. Its [save loop](src/hooks/use-note-draft.ts) sends one snapshot at a time and keeps newer edits visible. A failed save leaves the text available for retry.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The [new note form](src/app/notes/new/page.tsx) keeps a recovery copy until the user saves the note. Both editors use [account-scoped keys](src/lib/note-draft.ts) in the current tab's `sessionStorage`. A refresh can offer **Restore** or **Discard**. Copies expire after 24 hours at most, and signing out clears them. Audio files must be reattached.
 
-## Deploy on Vercel
+## Verify a change
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Run the [demo isolation tests](tests/demo-api.test.ts) and the other client tests with `npm run test:api`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For browser checks, install Playwright locally and start a production build against the local API address. These Bash commands use port 3100, the default for the browser scripts.
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+BACKEND_URL=http://127.0.0.1:8000 npm run build
+npm run start -- -p 3100 --hostname 127.0.0.1
+```
+
+In a second terminal, run the scripts from `scribsy-frontend/`. They intercept account and AI requests with fictional fixtures. Keep the frontend demo enabled for the workspace test.
+
+```bash
+node tests/browser/workspace-navigation.cjs
+node tests/browser/result-review.cjs
+node tests/browser/workflow-smoke.cjs
+```
+
+- [Workspace navigation](tests/browser/workspace-navigation.cjs) checks signed-out routes, source links, undo, PDF download, demo navigation, and mobile layouts.
+- [Result review](tests/browser/result-review.cjs) checks transcript search, keyboard navigation, section approval, and retry after a transcript-only result.
+- [Draft recovery](tests/browser/workflow-smoke.cjs) checks slow and failed saves, refresh recovery, finalized notes, and unsaved-work warnings.
+
+Set `WORKFLOW_BASE_URL` to test another local port. The scripts also accept `CHROMIUM_PATH` and `PLAYWRIGHT_MODULE` for an existing browser or Playwright installation.

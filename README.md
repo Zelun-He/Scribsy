@@ -1,157 +1,104 @@
 # Scribsy
 
-A modular FastAPI backend for audio transcription and AI-powered SOAP note generation.
+Scribsy turns visit audio or typed notes into a draft a clinician can check against the source, edit, and finalize. The draft follows the SOAP format (Subjective, Objective, Assessment, Plan).
 
----
+**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [Run locally](#run-locally)
 
-## Features
-- Transcribe uploaded audio with faster-whisper.
-- Generate an optional SOAP draft from a transcript or typed notes. Check the draft against its source before signing.
-- Modular, extensible codebase with clear separation of concerns.
-- Input validation and error handling for file uploads.
+## Review a visit without an account
 
----
+At **00:34**, the patient says the outside of their ankle hurts. The draft mentions pain when walking but leaves out the location. Select **Add to Subjective**, check the highlighted change, then choose **Approve & export**. The PDF includes the revised note and the original transcript.
 
-## Requirements
-- **Python 3.10+** (recommended)
-- **ffmpeg** (must be installed and available in your system PATH)
-- OpenAI API key (for SOAP note summarization)
+[![Dark mode sample showing the patient's words at 00:34 beside the added sentence in the Subjective section](docs/images/sample-review.png)](https://scribsy.vercel.app/sample-visit)
 
----
+The [sample](scribsy-frontend/src/lib/sample-visit.ts) uses a prepared draft and hand-linked timestamps. Edits stay in the browser. The [demo dashboard](scribsy-frontend/src/lib/demo-data.ts) uses read-only fictional records. Neither demo runs live inference. **Use fictional data only** when exploring Scribsy.
 
-## Installation
+## How it works
 
-1. **Clone the repository and navigate to the project folder:**
-   ```bash
-   git clone https://github.com/Zelun-He/Scribsy.git
-   cd Scribsy
-   ```
-
-2. **Create and activate a virtual environment:**
-   ```bash
-   python -m venv venv
-   # On Windows:
-   .\venv\Scripts\activate
-   # On Mac/Linux:
-   source venv/bin/activate
-   ```
-
-3. **Install Python dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Install ffmpeg:**
-   - **Windows:**
-     - [Download from ffmpeg.org](https://ffmpeg.org/download.html) or use Chocolatey: `choco install ffmpeg -y`
-   - **Mac:**
-     - `brew install ffmpeg`
-   - **Linux:**
-     - `sudo apt install ffmpeg`
-   - Ensure `ffmpeg` is in your system PATH: `ffmpeg -version`
-
-5. **Set up your OpenAI API key:**
-   - Create a `.env` file in the project root:
-     ```env
-     OPENAI_API_KEY=sk-your-openai-key-here
-     ```
-
----
-
-## Running the Server
-
-```bash
-uvicorn app.main:app --reload
+```mermaid
+flowchart LR
+    UI["Next.js · TypeScript"] -->|Sample visit| Sample["Browser editor and PDF"]
+    UI -->|Demo dashboard| Demo["Next.js demo routes"]
+    UI -->|Account requests| API["FastAPI"]
+    API -->|Audio| ASR["faster-whisper"]
+    API -->|Transcript or typed notes| AI["OpenAI · SOAP draft"]
+    API -->|SQLAlchemy| DB[("PostgreSQL or SQLite")]
 ```
 
-Visit [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interactive API documentation (Swagger UI).
+[Next.js on Vercel](scribsy-frontend/next.config.js) serves the public demo under `/api/demo` and forwards other API requests to [FastAPI on Railway](app/main.py). For an account visit, faster-whisper transcribes audio on the API server. Typed notes skip that step. When the user requests a draft, the API sends text to OpenAI and [validates four string fields with Pydantic](app/services/ai_summary.py). A valid response can still contain factual errors, so the clinician reviews the source before signing.
 
----
+## Engineering decisions
 
-## API Endpoints
+| Problem | Implementation and tradeoff |
+| --- | --- |
+| Two recordings arrive at once | [Whisper inference](app/services/transcription.py) runs in a background thread with a lock per process. The lock covers model loading and iteration over the audio segments. This limits concurrent CPU and memory use, but the second request waits in that worker. |
+| Transcription succeeds and drafting fails | [The upload endpoint](app/api/endpoints/transcribe.py) returns the transcript with `summary: null` and `summary_error`. The user can edit the text or retry drafting without uploading the recording again. |
+| A user keeps typing during a slow save | [The editor](scribsy-frontend/src/hooks/use-note-draft.ts) saves one snapshot at a time. If the text changes during a request, it sends the newer version next. This protects edits within one editor session. Separate tabs can still conflict. |
+| A client tries to change a signed note | [The notes API](app/api/endpoints/notes.py) checks ownership, rejects incomplete SOAP sections on finalization, and timestamps the signed record. Later edits and regeneration requests return `409 Conflict`. |
 
-### `POST /transcribe`
-- **Description:** Sign in and upload an audio file for transcription. Request a SOAP draft with `summarize=true`.
-- **Parameters:**
-  - `file`: (form-data, required) Audio file to transcribe.
-  - `summarize`: (query, optional, default: false) If true, returns a SOAP note summary.
-- **Responses:**
-  - `200 OK` returns a transcript. If a requested summary fails, the response includes `summary_error` and a null `summary`.
-  - `400 Bad Request`: If a non-audio file is uploaded
-  - `500 Internal Server Error`: On processing errors
+[Workflow tests](tests/test_dashboard_workflow.py) exercise these account boundaries with two users. A second user gets `404` when requesting the first user's note or PDF. The owner can export a finalized note but cannot overwrite it.
 
-#### Example request
+## Run locally
 
-Set `ACCESS_TOKEN` to your account's access token and use a fictional recording.
+### Sample and demo dashboard
+
+Use Node.js 22 or 24 and npm. The demos work without an API key or database.
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/transcribe?summarize=true" \
+git clone https://github.com/Zelun-He/Scribsy.git
+cd Scribsy/scribsy-frontend
+npm ci
+npm run dev -- --hostname 127.0.0.1
+```
+
+Open the [sample visit](http://127.0.0.1:3000/sample-visit) or choose **View demo dashboard** on the [homepage](http://127.0.0.1:3000). See the [frontend guide](scribsy-frontend/README.md) for routing, draft recovery, and browser tests.
+
+With FastAPI offline, the development server may log `ECONNREFUSED` for `/auth/me` when it checks for a signed-in user. Both demos still work.
+
+### Account workspace
+
+In a second terminal, start at the repository root with Python 3.11 or 3.12. These Bash commands create a local SQLite database and use a temporary signing key for development.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+export DATABASE_URL=sqlite:///./scribsy-local.db
+export DEMO_ENABLED=false
+export USE_S3=false
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Check [API readiness](http://127.0.0.1:8000/readyz), then [register a local account](http://127.0.0.1:3000/register). Manual notes work without an OpenAI key. The startup warning about a missing key is expected in this mode.
+
+- For AI drafts, set `OPENAI_API_KEY` in the backend environment before starting the server. The first transcription may download the model selected by `WHISPER_MODEL` (default `tiny`).
+- For PostgreSQL, replace the SQLite URL with a PostgreSQL connection URL. [Startup](app/db/database.py) takes a transaction-level advisory lock before updating the schema so multiple workers cannot run the updates concurrently.
+- The backend's `DEMO_ENABLED=false` skips seeding a demo account. The frontend has a separate setting for its own demo routes.
+
+<details>
+<summary>Example authenticated transcription request</summary>
+
+Use a token from `POST /auth/token` in the [local API docs](http://127.0.0.1:8000/docs). Set `ACCESS_TOKEN` in your shell and use a fictional recording.
+
+```bash
+curl 'http://127.0.0.1:8000/transcribe?summarize=true' \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -F "file=@fictional-visit.mp3"
+  -F 'file=@fictional-visit.mp3;type=audio/mpeg'
 ```
 
-#### Example response excerpt
+Omit `summarize=true` for transcription alone. For typed text, use `POST /notes/summarize-text`.
 
-The fictional speaker describes an injury. The transcript contains no exam, assessment or plan, so the example leaves those fields empty.
+</details>
 
-```json
-{
-  "transcript": "I rolled my right ankle playing basketball Saturday. It’s swollen and hurts to walk on.",
-  "summary": {
-    "subjective": "Reports rolling the right ankle playing basketball on Saturday, with swelling and pain when walking.",
-    "objective": "",
-    "assessment": "",
-    "plan": ""
-  }
-}
+## Run the checks
+
+From the repository root with the Python environment active, run the API workflow and [PDF tests](tests/test_note_pdf.py), then the frontend tests.
+
+```bash
+python -m pip install pytest httpx pypdf
+python -m pytest -q tests/test_dashboard_workflow.py tests/test_note_pdf.py
+cd scribsy-frontend
+npm run test:api
 ```
 
----
-
-## SOAP Note Structure
-The summary is returned as a JSON object with the following fields (see `NoteSummary` in `app/services/ai_summary.py`):
-- `subjective`: Patient's reported symptoms and history
-- `objective`: Clinician's observations and measurements
-- `assessment`: Diagnosis or clinical impression
-- `plan`: Treatment plan and next steps
-
-You can extend this structure in `NoteSummary` as needed for your use case.
-
----
-
-## Project Structure
-```
-app/
-  main.py                  # FastAPI app entry point
-  api/endpoints/
-    transcribe.py          # /transcribe endpoint for audio file transcription
-  db/
-    database.py            # Database connection and session setup
-    models.py              # SQLAlchemy Note model
-    schemas.py             # Pydantic schemas for Note
-  crud/
-    notes.py               # CRUD operations for notes
-  services/
-    transcription.py       # Whisper transcription service
-    ai_summary.py          # OpenAI-powered SOAP note summarization
-requirements.txt           # Python dependencies
-README.md                  # Project overview
-```
-
----
-
-## License
-MIT (or your chosen license)
-
-## Public dashboard demo
-
-The demo runs in Next.js API routes on the frontend deployment. It does not require Railway, a database, or an AI API key. Visitors can click **View demo dashboard** on the landing or sign-in page, or use:
-
-- Username: `testuser`
-- Password: `123456`
-
-The session grants access only to public fictional fixtures: three patients, six notes, and a sample schedule. Demo requests never reach the real-account backend. Visitors can browse records and export PDF, text, and sample XML; writes, uploads, settings, AI requests, and admin access are rejected. The separate sample visit supports editing and PDF export.
-
-Set `DEMO_ENABLED=false` on the frontend to disable its demo. The optional FastAPI demo provisioning has its own `DEMO_ENABLED` switch and never overwrites an existing real account. Real accounts still require a running FastAPI backend configured through `BACKEND_URL`.
-
-Demo traffic uses `/api/demo`; ordinary-account requests retain the existing `/api` backend rewrite, including audio uploads. An unavailable backend returns a clear sign-in error instead of Railway's raw “Application not found” response. Run `npm run test:api` in `scribsy-frontend` to verify demo isolation and proxy behavior.
+The backend tests use [temporary SQLite storage](tests/conftest.py) and substitute test responses for inference. They check application behavior. Measuring transcription accuracy or clinical quality would require a separate evaluation.
