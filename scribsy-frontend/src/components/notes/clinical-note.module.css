@@ -197,6 +197,25 @@
 .turnHeading { display: flex; align-items: baseline; gap: 10px; margin-bottom: 3px; }
 .turnHeading b { color: var(--foreground); font-weight: 600; }
 .turnHeading > span { font: 12px/1.4 'Scribsy Mono', monospace; color: var(--muted-foreground); }
+/* Keep the sample's linked excerpt visible above the sticky export controls. */
+@container (min-width: 711px) {
+  .card[data-guided] .reader {
+    max-height: clamp(190px, 100dvh - 476px, 590px);
+  }
+  .card[data-guided] .section + .section { margin-top: 10px; padding-top: 14px; }
+  .card[data-guided] .sectionHeading { align-items: center; }
+}
+@media (max-height: 820px) {
+  @container (min-width: 711px) {
+    .card[data-guided] .transcript, .card[data-guided] .draft { padding-block: 15px; }
+    .card[data-guided] .panelHeading { margin-bottom: 9px; }
+    .card[data-guided] .reader { max-height: max(182px, 100dvh - 419px); }
+    .card[data-guided] .section { padding-block: 0; }
+    .card[data-guided] .section + .section { margin-top: 9px; padding-top: 9px; }
+    .card[data-guided] .sectionBody p { line-height: 1.5; }
+    .card[data-guided] .sectionHeading { margin-bottom: 3px; }
+  }
+}
 @container (min-width: 711px) {
   .card[data-result="true"] .panelHeading h2 { display: flex; }
   .card[data-result="true"][data-split="true"] .columns {

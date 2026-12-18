@@ -76,14 +76,36 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     await page.reload();
     await button('Edit').waitFor();
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).colorScheme), 'dark');
+    // Assessment and plan share a time, but must point to different words.
+    const linked = page.getByRole('region', { name: 'Transcript text' }).locator('mark[data-linked]');
+    await page.getByRole('searchbox', { name: 'Find in transcript' }).fill('basketball');
+    await button('Assessment source at 04:12').click();
+    await linked.waitFor();
+    assert.match(await linked.innerText(), /ankle sprain/);
+    assert.doesNotMatch(await linked.innerText(), /ankle brace/);
+    await button('Plan source at 04:12').click();
+    assert.match(await linked.innerText(), /ankle brace/);
+    assert.doesNotMatch(await linked.innerText(), /ankle sprain/);
+    await button('Add to Subjective').click();
+    const added = page.getByText('The outside of the right ankle is sore.', { exact: true });
+    await added.waitFor();
+    await button('Undo').click();
+    assert.equal(await added.count(), 0);
     await page.setViewportSize({ width: 320, height: 800 });
+    await button('Subjective source at 00:15–00:34').click();
+    await page.locator('blockquote').waitFor();
+    assert.match(await page.locator('blockquote').innerText(), /sore on the outside/);
     await button('Transcript').click();
     assert.equal(await button('Edit').isVisible(), false);
-    await button('SOAP draft').click();
+    await button('Add to Subjective').click();
+    await added.waitFor();
     await button('Edit').click();
+    assert.match(await page.getByLabel('Subjective', { exact: true }).inputValue(), /outside of the right ankle/);
     await page.getByLabel('Subjective', { exact: true }).fill('Fictional sample edit.');
     await button('Save sample changes').click();
     await page.getByText('Fictional sample edit.', { exact: true }).waitFor();
+    assert.equal(await button('Undo').count(), 0);
+    assert.equal(await button('Add to Subjective').count(), 0);
     await button('Approve & export').click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
@@ -97,6 +119,11 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     await button('Approve & download PDF').click();
     assert.match((await downloaded).suggestedFilename(), /\.pdf$/);
     await button('Download PDF').waitFor();
+    await page.getByText('Sample PDF created', { exact: true }).waitFor();
+    assert.equal(await button('Edit').count(), 0);
+    await button('Reset sample').click();
+    await button('Add to Subjective').waitFor();
+    assert.equal(await page.getByText('Fictional sample edit.', { exact: true }).count(), 0);
 
     await page.setViewportSize({ width: 1440, height: 950 });
     await page.goto(root + '/');
@@ -186,7 +213,7 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     assert.equal(await button('Open navigation').evaluate((el) => el === document.activeElement), true);
     assert.deepEqual(errors, []);
     console.log(
-      'PASS: signed-out routes, timing estimates, persistent theme, sample edit and PDF, demo navigation, patient search, native patient picker, capture focus, review progress, status and date filters, mobile drawer and five viewports.',
+      'PASS: signed-out routes, timing estimates, persistent theme, sample source links, reversible edit, PDF and reset, demo navigation, patient search, native patient picker, capture focus, review progress, status and date filters, mobile drawer and five viewports.',
     );
   } finally {
     await browser.close();

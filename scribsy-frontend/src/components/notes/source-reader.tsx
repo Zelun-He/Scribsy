@@ -22,9 +22,13 @@ function sourceLines(source: string | TranscriptLine[]): TranscriptLine[] {
 export function SourceReader({
   source,
   label,
+  highlights,
+  sourceTab = false,
 }: {
   source: string | TranscriptLine[];
   label: string;
+  highlights?: readonly TranscriptLine[];
+  sourceTab?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -51,16 +55,31 @@ export function SourceReader({
   }, [lines, find]);
   const active = count ? index % count : 0;
 
+  // Selecting a source link takes precedence over an earlier text search.
+  useEffect(() => {
+    if (highlights?.length) {
+      setQuery("");
+      setIndex(0);
+    }
+  }, [highlights]);
+
   useEffect(() => {
     const list = viewport.current;
     if (!list) return;
-    const mark = list.querySelector('mark[data-current="true"]');
-    if (mark) {
-      const y =
-        mark.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    const mark = list.querySelector(
+      find ? 'mark[data-current="true"]' : "mark[data-linked]",
+    );
+    if (!mark || !list.clientHeight) return;
+    const bounds = list.getBoundingClientRect();
+    const hit = mark.getBoundingClientRect();
+    const y = hit.top - bounds.top;
+    if (find) {
       list.scrollTop += y - list.clientHeight / 3;
+    } else if (y < 23 || hit.bottom > bounds.bottom - 4) {
+      // Leave room for the speaker and time, without moving an already visible quote.
+      list.scrollTop += y - 28;
     }
-  }, [active, find, rows]);
+  }, [active, find, rows, highlights, sourceTab]);
 
   return (
     <>
@@ -104,31 +123,51 @@ export function SourceReader({
         role="region"
         ref={viewport}
       >
-        {rows.map(({ time, speaker, parts, first }, i) => (
-          <p
-            key={i}
-            className={styles.turn}
-            data-structured={!!speaker || !!time}
-          >
-            {(speaker || time) && (
-              <span className={styles.turnHeading}>
-                {speaker && <b>{speaker}</b>}
-                {time && <span>{time}</span>}
-              </span>
-            )}
-            <span>
-              {parts.map((part, k) =>
-                k % 2 ? (
-                  <mark key={k} data-current={first + (k - 1) / 2 === active}>
-                    {part}
-                  </mark>
-                ) : (
-                  part
-                ),
+        {rows.map(({ time, speaker, parts, first, text }, i) => {
+          const quote =
+            !find && time
+              ? highlights?.find(
+                  (line) => line.time === time && line.speaker === speaker,
+                )?.text
+              : undefined;
+          const start = quote ? text.indexOf(quote) : -1;
+          return (
+            <p
+              key={i}
+              className={styles.turn}
+              data-structured={!!speaker || !!time}
+            >
+              {(speaker || time) && (
+                <span className={styles.turnHeading}>
+                  {speaker && <b>{speaker}</b>}
+                  {time && <span>{time}</span>}
+                </span>
               )}
-            </span>
-          </p>
-        ))}
+              <span>
+                {quote && start >= 0 ? (
+                  <>
+                    {text.slice(0, start)}
+                    <mark data-linked="true">{quote}</mark>
+                    {text.slice(start + quote.length)}
+                  </>
+                ) : (
+                  parts.map((part, k) =>
+                    k % 2 ? (
+                      <mark
+                        key={k}
+                        data-current={first + (k - 1) / 2 === active}
+                      >
+                        {part}
+                      </mark>
+                    ) : (
+                      part
+                    ),
+                  )
+                )}
+              </span>
+            </p>
+          );
+        })}
       </div>
     </>
   );

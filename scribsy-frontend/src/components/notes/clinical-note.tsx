@@ -8,7 +8,10 @@ import { SourceReader } from "./source-reader";
 import styles from "./clinical-note.module.css";
 
 interface ClinicalNoteProps {
-  title: string;
+  title?: string;
+  reviewHeader?: ReactNode;
+  sourceHighlights?: readonly TranscriptLine[];
+  sectionPreview?: (key: keyof SOAPNote) => ReactNode;
   metadata?: string;
   transcript: string | TranscriptLine[];
   sourceLabel?: string;
@@ -31,6 +34,9 @@ interface ClinicalNoteProps {
 
 export function ClinicalNote({
   title,
+  reviewHeader,
+  sourceHighlights,
+  sectionPreview,
   metadata,
   transcript,
   sourceLabel = "Transcript",
@@ -69,6 +75,7 @@ export function ClinicalNote({
       data-source={transcriptOnly || (split && showSource)}
       data-split={split}
       data-result={!compact}
+      data-guided={!!reviewHeader || undefined}
       className={`${styles.card} ${compact ? styles.compact : ""}`}
       aria-label={
         illustration
@@ -76,23 +83,25 @@ export function ClinicalNote({
           : "Clinical note result"
       }
     >
-      <header className={styles.header}>
-        <div>
-          {illustration ? (
-            <AudioLines
-              size={22}
-              className={styles.waveIcon}
-              aria-hidden="true"
-            />
-          ) : (
-            <span
-              className={`${styles.dot} ${finalized ? styles.finalDot : ""}`}
-            />
-          )}
-          <strong>{title}</strong>
-        </div>
-        {metadata && <span className={styles.meta}>{metadata}</span>}
-      </header>
+      {reviewHeader ?? (
+        <header className={styles.header}>
+          <div>
+            {illustration ? (
+              <AudioLines
+                size={22}
+                className={styles.waveIcon}
+                aria-hidden="true"
+              />
+            ) : (
+              <span
+                className={`${styles.dot} ${finalized ? styles.finalDot : ""}`}
+              />
+            )}
+            <strong>{title}</strong>
+          </div>
+          {metadata && <span className={styles.meta}>{metadata}</span>}
+        </header>
+      )}
       {split && (
         <div className={styles.switcher} role="group" aria-label="Visit view">
           <button
@@ -123,7 +132,12 @@ export function ClinicalNote({
               {transcriptTools}
             </div>
             {!compact ? (
-              <SourceReader source={transcript} label={sourceLabel} />
+              <SourceReader
+                source={transcript}
+                label={sourceLabel}
+                highlights={sourceHighlights}
+                sourceTab={showSource}
+              />
             ) : Array.isArray(transcript) ? (
               transcript.map((line, index) => (
                 <p key={index} className={styles.transcriptLine}>
@@ -205,8 +219,9 @@ export function ClinicalNote({
                             !soap[section.key]?.trim() ? styles.missing : ""
                           }
                         >
-                          {soap[section.key]?.trim() ||
-                            "Not yet documented. Review the source and complete this section."}
+                          {sectionPreview?.(section.key) ??
+                            (soap[section.key]?.trim() ||
+                              "Not yet documented. Review the source and complete this section.")}
                         </p>
                       )}
                     </div>

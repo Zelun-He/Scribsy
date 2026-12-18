@@ -116,7 +116,7 @@ export default function Home() {
                 <DemoLoginButton className={styles.secondaryButton} />
               </div>
               <p className={styles.assurance}>
-                <ShieldCheck size={17} /> Fictional data. No account needed.
+                <ShieldCheck size={17} /> Edit a fictional visit and export a PDF without an account.
               </p>
             </div>
             <div className={styles.heroPreview}>
