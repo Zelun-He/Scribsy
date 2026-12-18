@@ -20,6 +20,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const publicPaths = new Set([
+  '/', '/dashboard', '/sample-visit', '/benefits', '/contact',
+  '/login', '/register', '/auth/forgot-password', '/auth/reset-password',
+]);
+
 function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +34,7 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
     clearRecoveryCopies();
     apiClient.clearToken();
     setUser(null);
-    if (typeof window !== 'undefined' && !['/', '/dashboard', '/sample-visit', '/contact', '/login', '/register', '/auth/forgot-password', '/auth/reset-password'].includes(window.location.pathname)) {
+    if (typeof window !== 'undefined' && !publicPaths.has(window.location.pathname)) {
       router.push('/login');
     }
   }, [router]);
@@ -43,7 +48,7 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
         // A genuine 401 invokes handleAuthFailure through the API callback.
         // Network outages must not erase a recoverable draft during refresh.
         setUser(null);
-        if (!['/', '/dashboard', '/sample-visit', '/contact', '/login', '/register', '/auth/forgot-password', '/auth/reset-password'].includes(window.location.pathname)) router.push('/login');
+        if (!publicPaths.has(window.location.pathname)) router.push('/login');
       } finally {
         setLoading(false);
       }
@@ -51,7 +56,7 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
 
     initAuth();
     apiClient.setAuthFailureCallback(handleAuthFailure);
-  }, [handleAuthFailure]);
+  }, [handleAuthFailure, router]);
 
   const login = async (credentials: LoginRequest) => {
     await apiClient.login(credentials);

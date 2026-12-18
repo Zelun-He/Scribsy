@@ -34,6 +34,8 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
       created_at: new Date().toISOString(),
       status: 'pending_review',
       content: 'Fictional visit',
+      baseline_time_minutes: 15,
+      actual_time_minutes: 9,
       soap_subjective: 'Sample statement',
       soap_objective: 'Sample finding',
       soap_assessment: 'Sample assessment',
@@ -55,6 +57,14 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
               : [];
       await route.fulfill({ json });
     });
+
+    // A failed session check must leave public pages open and protect private ones.
+    await page.goto(root + '/benefits', { waitUntil: 'networkidle' });
+    assert.equal(new URL(page.url()).pathname, '/benefits');
+    await link('open the sample visit').click();
+    await page.waitForURL('**/sample-visit');
+    await page.goto(root + '/notes');
+    await page.waitForURL('**/login');
 
     await page.goto(root + '/');
     await button('Dark mode').click();
@@ -93,6 +103,8 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     await button('View demo dashboard').click();
     await page.getByText(/Demo workspace · Fictional data/).waitFor();
     await link('Review sample').waitFor();
+    await link('Notes history').click();
+    await page.getByText('No note timings recorded yet').waitFor();
     await link('Patients').click();
     await page.getByRole('heading', { name: 'Patients', exact: true }).waitFor();
     await page.getByLabel('Search patients').fill('Avery Morgan');
@@ -102,6 +114,11 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     await page.waitForURL(root + '/');
 
     signedIn = true;
+    await page.goto(root + '/notes');
+    const totals = page.getByRole('region', { name: 'Practice totals' });
+    await totals.getByText('6m', { exact: true }).waitFor();
+    await totals.getByText('Counts only time under 15 min per note').waitFor();
+
     await page.goto(root + '/dashboard');
     await button('Change patient or method').click();
     const picker = page.getByRole('combobox', { name: /^Patient/ });
@@ -169,7 +186,7 @@ const root = process.env.WORKFLOW_BASE_URL || 'http://127.0.0.1:3100';
     assert.equal(await button('Open navigation').evaluate((el) => el === document.activeElement), true);
     assert.deepEqual(errors, []);
     console.log(
-      'PASS: persistent theme, sample edit and PDF, demo navigation, patient search, native patient picker, capture focus, review progress, status and date filters, mobile drawer and five viewports.',
+      'PASS: signed-out routes, timing estimates, persistent theme, sample edit and PDF, demo navigation, patient search, native patient picker, capture focus, review progress, status and date filters, mobile drawer and five viewports.',
     );
   } finally {
     await browser.close();

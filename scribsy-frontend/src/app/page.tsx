@@ -41,7 +41,7 @@ const questions = [
   ],
   [
     "Does it work with my EHR?",
-    "You can copy the note or download a PDF, plain-text file, or basic CCD XML. Check which format your EHR accepts; Scribsy does not currently sync directly with an EHR.",
+    "You can copy the note or download a PDF, plain-text file, or basic CCD XML. Check which format your EHR accepts. Scribsy does not sync directly with an EHR.",
   ],
   [
     "Which visit types can I document?",
@@ -159,7 +159,10 @@ export default function Home() {
         <section className={styles.boundaries}>
           <div>
             <h2>You decide what goes in the record.</h2>
-            <p>The draft stays editable until you approve and finalize it.</p>
+            <p>
+              AI drafts can contain errors. Check each section against the
+              source before you sign.
+            </p>
           </div>
           <div className={styles.boundaryColumns}>
             <div>
@@ -200,7 +203,8 @@ export default function Home() {
               <p className={styles.eyebrow}>Privacy & security</p>
               <h2>Where your patients’ words go.</h2>
               <p>
-                Understand the workflow before you bring a recording into it.
+                Use fictional data when trying Scribsy. Keep patient details
+                out of the demo and contact form.
               </p>
             </div>
             <div className={styles.securityGrid}>
@@ -214,15 +218,15 @@ export default function Home() {
               <article>
                 <h3>Audio & transcript</h3>
                 <p>
-                  Recordings are processed by the transcription service. Saved
-                  audio remains attached to the visit for playback and download.
+                  The transcription service processes uploaded audio. When you
+                  save a recording with a note, you can play it back or download it.
                 </p>
               </article>
               <article>
                 <h3>AI processing</h3>
                 <p>
-                  Transcripts or typed notes are sent to the configured AI
-                  provider to produce a structured draft.
+                  When you request a draft, Scribsy sends the transcript or
+                  typed notes to the configured AI provider.
                 </p>
               </article>
               <article>

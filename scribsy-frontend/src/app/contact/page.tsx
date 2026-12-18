@@ -59,10 +59,10 @@ Sent from Scribsy Contact Form
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-foreground mb-4">Email Client Opened</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-4">Finish in your email app</h2>
             <p className="text-muted-foreground mb-8">
-              Your default email client should have opened with your message pre-filled. 
-              If it didn’t open automatically, please email us directly at{' '}
+              Review the draft and send it from your email app.
+              If the draft didn’t open, email us directly at{' '}
               <a href="mailto:zelunhe@gmail.com" className="text-[var(--link)] hover:underline font-medium">
                 zelunhe@gmail.com
               </a>
@@ -100,15 +100,18 @@ Sent from Scribsy Contact Form
             Get in Touch
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Have questions about Scribsy AI? Need help getting started? 
-            We’d love to hear from you and help with your clinical documentation needs.
+            Ask a question about Scribsy or share feedback on the demo.
+            Please leave patient information out of your message.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12">
           {/* Contact Form */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-5 sm:p-8">
-            <h2 className="text-2xl font-bold text-foreground mb-6">Send us a message</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-2">Send us a message</h2>
+            <p className="text-muted-foreground text-sm mb-6">
+              This form opens a draft in your email app. You send it from there.
+            </p>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
@@ -211,15 +214,21 @@ Sent from Scribsy Contact Form
               <div className="space-y-4">
                 <div>
                   <h4 className="font-medium text-foreground mb-2">How does Scribsy work?</h4>
-                  <p className="text-muted-foreground text-sm">Upload audio recordings of patient encounters, and our AI generates structured SOAP notes in minutes.</p>
+                  <p className="text-muted-foreground text-sm">Scribsy drafts a SOAP note from a transcript or typed notes. You check the draft, make corrections and decide when to finalize it.</p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-foreground mb-2">Is it HIPAA compliant?</h4>
-                  <p className="text-muted-foreground text-sm">Yes, Scribsy is built with enterprise-grade security and follows all HIPAA compliance requirements.</p>
+                  <h4 className="font-medium text-foreground mb-2">Can I use real patient data in the demo?</h4>
+                  <p className="text-muted-foreground text-sm">
+                    Use fictional data only. Scribsy makes no claim of HIPAA compliance.{" "}
+                    <Link className="text-[var(--link)] underline" href="/#security">See how Scribsy handles audio and text</Link>.
+                  </p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-foreground mb-2">Can I try it for free?</h4>
-                  <p className="text-muted-foreground text-sm">Absolutely! Sign up for a free account and start generating SOAP notes immediately.</p>
+                  <h4 className="font-medium text-foreground mb-2">Can I try Scribsy without an account?</h4>
+                  <p className="text-muted-foreground text-sm">
+                    Yes. Open the <Link className="text-[var(--link)] underline" href="/sample-visit">sample visit</Link>{" "}
+                    to compare a prepared draft with the transcript, edit the note and download a sample PDF.
+                  </p>
                 </div>
               </div>
             </div>

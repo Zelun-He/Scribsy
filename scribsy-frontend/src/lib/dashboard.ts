@@ -73,7 +73,6 @@ export function previewDashboard(): DashboardData {
     visit_id: 1,
     created_at: timestamp(2),
     updated_at: timestamp(1),
-    time_saved_minutes: 15,
   };
   const notes: Note[] = [
     {

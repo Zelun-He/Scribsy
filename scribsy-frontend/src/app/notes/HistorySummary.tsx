@@ -58,14 +58,27 @@ export function HistorySummary({
       )
       .map((note) => note.patient_id),
   ).size;
-  const minutesSaved = data.notes.reduce(
-    (total, note) => total + Math.max(0, note.time_saved_minutes || 0),
+  // A savings value alone can come from a fixture. Require both timing inputs.
+  const timings = data.notes.flatMap((note) => {
+    const baseline = note.baseline_time_minutes;
+    const actual = note.actual_time_minutes;
+    if (baseline == null || baseline <= 0 || actual == null || actual < 0) return [];
+    return [{ baseline, actual }];
+  });
+  const minutesSaved = timings.reduce(
+    (total, { baseline, actual }) => total + Math.max(0, baseline - actual),
     0,
   );
+  const commonBaseline = timings[0]?.baseline;
+  const timingHint = !timings.length
+    ? "No note timings recorded yet"
+    : timings.every(({ baseline }) => baseline === commonBaseline)
+      ? `Counts only time under ${commonBaseline} min per note`
+      : "Counts only time below each note’s baseline";
   return (
     <section className={styles.metrics} aria-label="Practice totals">
       <Link href={"/notes"}>
-        <h2>Notes generated</h2>
+        <h2>Notes saved</h2>
         <strong>{data.notes.length}</strong>
         <small>All time</small>
       </Link>
@@ -87,12 +100,8 @@ export function HistorySummary({
       </Link>
       <Link href={"/notes"}>
         <h2>Est. time saved</h2>
-        <strong>{minutesSaved}m</strong>
-        <small>
-          {data.notes.some((note) => note.time_saved_minutes != null)
-            ? "Estimated from note timings"
-            : "No note timings recorded yet"}
-        </small>
+        <strong>{timings.length ? `${minutesSaved}m` : "—"}</strong>
+        <small>{timingHint}</small>
       </Link>
     </section>
   );

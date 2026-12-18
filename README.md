@@ -5,8 +5,8 @@ A modular FastAPI backend for audio transcription and AI-powered SOAP note gener
 ---
 
 ## Features
-- Upload audio files and receive real-time transcription using OpenAI Whisper.
-- Optionally generate structured SOAP notes using OpenAI GPT models.
+- Transcribe uploaded audio with faster-whisper.
+- Generate an optional SOAP draft from a transcript or typed notes. Check the draft against its source before signing.
 - Modular, extensible codebase with clear separation of concerns.
 - Input validation and error handling for file uploads.
 
@@ -23,7 +23,7 @@ A modular FastAPI backend for audio transcription and AI-powered SOAP note gener
 
 1. **Clone the repository and navigate to the project folder:**
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/Zelun-He/Scribsy.git
    cd Scribsy
    ```
 
@@ -71,30 +71,37 @@ Visit [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for the interacti
 ## API Endpoints
 
 ### `POST /transcribe`
-- **Description:** Upload an audio file and receive a transcript. Optionally, get a structured SOAP note summary.
+- **Description:** Sign in and upload an audio file for transcription. Request a SOAP draft with `summarize=true`.
 - **Parameters:**
   - `file`: (form-data, required) Audio file to transcribe.
   - `summarize`: (query, optional, default: false) If true, returns a SOAP note summary.
 - **Responses:**
-  - `200 OK`: JSON with transcript (and summary if requested)
+  - `200 OK` returns a transcript. If a requested summary fails, the response includes `summary_error` and a null `summary`.
   - `400 Bad Request`: If a non-audio file is uploaded
   - `500 Internal Server Error`: On processing errors
 
-#### Example Request (using Swagger UI or curl):
+#### Example request
+
+Set `ACCESS_TOKEN` to your account's access token and use a fictional recording.
+
 ```bash
 curl -X POST "http://127.0.0.1:8000/transcribe?summarize=true" \
-  -F "file=@your-audio-file.mp3"
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -F "file=@fictional-visit.mp3"
 ```
 
-#### Example Response
+#### Example response excerpt
+
+The fictional speaker describes an injury. The transcript contains no exam, assessment or plan, so the example leaves those fields empty.
+
 ```json
 {
-  "transcript": "Patient reports chest pain for two days, worse with exertion.",
+  "transcript": "I rolled my right ankle playing basketball Saturday. It’s swollen and hurts to walk on.",
   "summary": {
-    "subjective": "Patient reports chest pain for two days, worse with exertion.",
-    "objective": "No abnormal findings on exam.",
-    "assessment": "Likely angina.",
-    "plan": "Order ECG, start aspirin, follow up in cardiology."
+    "subjective": "Reports rolling the right ankle playing basketball on Saturday, with swelling and pain when walking.",
+    "objective": "",
+    "assessment": "",
+    "plan": ""
   }
 }
 ```
@@ -119,7 +126,7 @@ app/
   api/endpoints/
     transcribe.py          # /transcribe endpoint for audio file transcription
   db/
-    database.py            # Placeholder for database connection
+    database.py            # Database connection and session setup
     models.py              # SQLAlchemy Note model
     schemas.py             # Pydantic schemas for Note
   crud/
