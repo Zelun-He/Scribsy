@@ -1,6 +1,6 @@
 # What gets lost between a visit and its transcript?
 
-[Rescore the results](#reproduce-the-results) · [Read the scripts](visits.json) · [Inspect all 40 transcripts](transcripts.json)
+[SOAP draft results](soap-results.md) · [Rescore the results](#reproduce-the-results) · [Read the scripts](visits.json) · [Inspect all 40 transcripts](transcripts.json)
 
 Scribsy's [transcription service](../app/services/transcription.py) processed the same 20 recordings with two Whisper models. Base made five fewer word edits across 506 reference words. It recovered seven target phrases that Tiny missed and lost one phrase that Tiny got right.
 
@@ -51,14 +51,45 @@ python -m evals.score fresh-run.json --misses
 
 Different runtime or voice builds can affect the audio and predictions. Compare the hashes and versions in the JSON before attributing a change to a model.
 
-## Optional SOAP evaluation
+## SOAP evaluation
 
-No live SOAP results are included. [This separate runner](soap.py) sends the ten original scripts directly to [Scribsy's drafting service](../app/services/ai_summary.py) with [default preferences](../app/services/preferences.py). Using the original text isolates drafting from transcription errors.
+[Read the paired results](soap-results.md) · [Inspect the app prompt outputs](qwen-drafts.json) · [Inspect the experiment](qwen-example.json)
 
-With `OPENAI_API_KEY` configured, the following command makes **billable provider calls** for the ten fictional scripts. The service may retry a failed request.
+From the repository root with the backend dependencies installed, replay both runs offline. No model, API key or running server is required. The app may warn about missing credentials on import.
 
 ```bash
-python -m evals.soap --live
+python -m evals.draft_score --details
+python -m evals.draft_score evals/qwen-example.json --details
+python -m pytest -q tests/test_evaluation.py tests/test_draft_score.py
 ```
 
-The report shows each draft, counts how many of 30 phrases appear in their expected SOAP section and checks whether 18 sections with no supporting text stay empty. A failed request stops the run. Read every flagged draft against the script, since these checks only measure wording, placement and empty fields.
+The [runner](draft_run.py) reuses the [app request builder and parser](../app/services/ai_summary.py) with the default preferences. It sends only each fictional script and system instructions to the model. The [scorer](draft_score.py) verifies the case order and fingerprints of the scripts, rubrics and request settings. A changed prompt makes its saved scores stale. Regenerate and inspect the predictions before updating regression expectations. Transport errors stop a run. Incomplete or unparsable drafts earn zero credit, including for required empty fields.
+
+- Each target counts once in its designated section. A second occurrence elsewhere earns no extra credit. An unmatched target may be a paraphrase.
+- Ordinary targets use the transcription benchmark’s normalized whole-word matcher. A denial requires a listed cue such as “no” or “denies” immediately before the symptom. A dose requires the medication, numeric amount and unit together. These checks do not evaluate frequency, contradictions, full negation scope or clinical correctness.
+- The [same matcher used for saved notes](../app/services/evidence.py) checks the literal draft sentence and source passage. The paired target check also requires the target in both passages in the expected section. A correct match still needs review for meaning.
+- The [regression tests](../tests/test_draft_score.py) cover altered inputs, missing cases, decimal doses, unit substitutions, misplaced negations, duplicate JSON keys and quotes that refer to a different fact.
+
+### Run local inference
+
+Use a separate Python 3.12 environment with the backend dependencies. The local engine is optional. The weights download is about 1.1 GB. The runner verifies their SHA-256 before loading. Keep the weights outside the repository.
+
+```bash
+python -m pip install --only-binary=:all: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.38
+MODEL="$(python -c 'from huggingface_hub import hf_hub_download; print(hf_hub_download("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", revision="91cad51170dc346986eccefdc2dd33a9da36ead9"))')"
+python -m evals.draft_run --gguf "$MODEL" app-run.json
+python -m evals.draft_run --gguf "$MODEL" --example example-run.json
+python -m evals.draft_score app-run.json --details
+python -m evals.draft_score example-run.json --details
+```
+
+### Run the configured provider
+
+Only run this with a configured `OPENAI_API_KEY` and a budget for **14 billable requests plus possible retries**. The runner refuses existing output files. The hosted run uses the unchanged application prompt.
+
+```bash
+python -m evals.draft_run --live hosted-run.json
+python -m evals.draft_score hosted-run.json --details
+```
+
+Pass `--usd-per-million INPUT OUTPUT` to the scorer with the applicable input and output token rates to estimate uncached generation cost. The estimate excludes discounts, failed attempts and retries. The earlier `python -m evals.soap --live` command remains available for the original ten scripts.

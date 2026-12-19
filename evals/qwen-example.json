@@ -1,0 +1,147 @@
+{
+  "format": 1,
+  "started_utc": "2026-12-19T07:36:05.460891+00:00",
+  "cases_sha256": "60a4c772f7648edd8f4655aa5a43fe11d1a21eff6cb7024857b6f5a220931e0d",
+  "request_sha256": "23fcc1888a6a2edec0edab7a1aa7a4fcb4be0ae9edfead7c38d284b67cae1059",
+  "python": "3.12.16",
+  "provider": "llama-cpp-python",
+  "variant": "example",
+  "version": "0.3.38",
+  "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "options": {
+    "n_ctx": 2048,
+    "n_threads": 6,
+    "n_threads_batch": 6,
+    "chat_format": "chatml",
+    "seed": 41,
+    "max_tokens": 768
+  },
+  "predictions": [
+    {
+      "id": "ankle",
+      "elapsed_ms": 15206,
+      "input_tokens": 557,
+      "output_tokens": 182,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I twisted my right ankle on Saturday.\",\"objective\":\"The clinician saw mild swelling on the outside of the ankle.\",\"assessment\":\"The patient has pain with walking but no numbness.\",\"plan\":\"The patient will be advised to rest and elevate the ankle.\",\"references\":[{\"section\":\"subjective\",\"text\":\"I twisted my right ankle on Saturday.\",\"quote\":\"I twisted my right ankle on Saturday.\"},{\"section\":\"objective\",\"text\":\"The clinician saw mild swelling on the outside of the ankle.\",\"quote\":\"The clinician saw mild swelling on the outside of the ankle.\"},{\"section\":\"assessment\",\"text\":\"The patient has pain with walking but no numbness.\",\"quote\":\"The patient has pain with walking but no numbness.\"},{\"section\":\"plan\",\"text\":\"The patient will be advised to rest and elevate the ankle.\",\"quote\":\"The patient will be advised to rest and elevate the ankle.\"}]}"
+    },
+    {
+      "id": "wrist",
+      "elapsed_ms": 2400,
+      "input_tokens": 557,
+      "output_tokens": 35,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"My left wrist has been sore for three days after the move.\",\"objective\":\"The exam showed no bruising.\",\"assessment\":\"None.\",\"plan\":\"None.\"}"
+    },
+    {
+      "id": "headache",
+      "elapsed_ms": 2631,
+      "input_tokens": 554,
+      "output_tokens": 40,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"The headache started yesterday afternoon.\",\"objective\":\"I have no fever and light bothers me.\",\"assessment\":\"\",\"plan\":\"The clinician asked me to keep a diary and call on Friday.\"}"
+    },
+    {
+      "id": "sleep",
+      "elapsed_ms": 9197,
+      "input_tokens": 556,
+      "output_tokens": 137,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I wake up twice a night and feel tired in the morning. This started two weeks ago.\",\"objective\":\"We agreed to review my sleep log at the next visit.\",\"assessment\":\"\",\"plan\":\"We agreed to review my sleep log at the next visit.\",\"references\":[{\"section\":\"subjective\",\"text\":\"I wake up twice a night and feel tired in the morning. This started two weeks ago.\",\"quote\":\"I wake up twice a night and feel tired in the morning. This started two weeks ago.\"},{\"section\":\"objective\",\"text\":\"We agreed to review my sleep log at the next visit.\",\"quote\":\"We agreed to review my sleep log at the next visit.\"}]}"
+    },
+    {
+      "id": "skin",
+      "elapsed_ms": 3233,
+      "input_tokens": 558,
+      "output_tokens": 45,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"The rash on my left arm started after I changed soaps.\",\"objective\":\"The exam showed dry skin.\",\"assessment\":\"The clinician called it contact dermatitis and scheduled a follow up.\",\"plan\":\"None\"}"
+    },
+    {
+      "id": "hearing",
+      "elapsed_ms": 3289,
+      "input_tokens": 553,
+      "output_tokens": 47,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I noticed ringing in my right ear after the concert.\",\"objective\":\"The clinician scheduled a hearing test for next Monday.\",\"assessment\":\"Ringing in the right ear.\",\"plan\":\"Scheduled hearing test for next Monday.\"}"
+    },
+    {
+      "id": "back",
+      "elapsed_ms": 3792,
+      "input_tokens": 551,
+      "output_tokens": 60,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I have lower back pain after lifting a box.\",\"objective\":\"The clinician documented a muscle strain.\",\"assessment\":\"A muscle strain.\",\"plan\":\"The clinician recommended rest and pain relief.\"}\n   \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t"
+    },
+    {
+      "id": "cough",
+      "elapsed_ms": 2084,
+      "input_tokens": 553,
+      "output_tokens": 28,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I have had a dry cough for five days.\",\"objective\":\"There is no chest pain.\",\"assessment\":\"\",\"plan\":\"None\"}"
+    },
+    {
+      "id": "knee",
+      "elapsed_ms": 3486,
+      "input_tokens": 553,
+      "output_tokens": 51,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"My left knee hurts when I climb stairs.\",\"objective\":\"On exam there was no swelling.\",\"assessment\":\"The clinician plans to review the results in ten days.\",\"plan\":\"The clinician plans to review the results in ten days.\"}"
+    },
+    {
+      "id": "vision",
+      "elapsed_ms": 3188,
+      "input_tokens": 552,
+      "output_tokens": 47,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I get blurry vision in the afternoon after using the computer.\",\"objective\":\"I have no eye pain.\",\"assessment\":\"We booked an eye exam for next month.\",\"plan\":\"We booked an eye exam for next month.\"}"
+    },
+    {
+      "id": "tablet",
+      "elapsed_ms": 11105,
+      "input_tokens": 554,
+      "output_tokens": 168,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I take lisinopril 10 mg every morning.\",\"objective\":\"I have no dizziness.\",\"assessment\":\"We agreed to check my blood pressure next week.\",\"plan\":\"We agreed to check my blood pressure next week.\",\"references\":[{\"section\":\"subjective\",\"text\":\"I take lisinopril 10 mg every morning.\",\"quote\":\"I take lisinopril 10 mg every morning.\"},{\"section\":\"subjective\",\"text\":\"I have no dizziness.\",\"quote\":\"I have no dizziness.\"},{\"section\":\"assessment\",\"text\":\"We agreed to check my blood pressure next week.\",\"quote\":\"We agreed to check my blood pressure next week.\"},{\"section\":\"plan\",\"text\":\"We agreed to check my blood pressure next week.\",\"quote\":\"We agreed to check my blood pressure next week.\"}]}"
+    },
+    {
+      "id": "micrograms",
+      "elapsed_ms": 3397,
+      "input_tokens": 554,
+      "output_tokens": 48,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I take levothyroxine 75 mcg each morning.\",\"objective\":\"I have no tremor.\",\"assessment\":\"The clinician ordered a thyroid test.\",\"plan\":\"The clinician ordered a thyroid test.\"}"
+    },
+    {
+      "id": "decimal",
+      "elapsed_ms": 3058,
+      "input_tokens": 553,
+      "output_tokens": 39,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I take amlodipine 2.5 mg daily.\",\"objective\":\"My left foot hurts after walking.\",\"assessment\":\"The clinician found no swelling.\",\"plan\":\"\"}"
+    },
+    {
+      "id": "two-drugs",
+      "elapsed_ms": 10357,
+      "input_tokens": 559,
+      "output_tokens": 152,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\"subjective\":\"I take metformin 500 mg twice a day. I also take atorvastatin 20 mg at night. I have no nausea.\",\"objective\":\"N/A\",\"assessment\":\"N/A\",\"plan\":\"N/A\",\"references\":[{\"section\":\"subjective\",\"text\":\"I take metformin 500 mg twice a day.\",\"quote\":\"I take metformin 500 mg twice a day.\",\"section\":\"subjective\",\"text\":\"I also take atorvastatin 20 mg at night.\",\"quote\":\"I also take atorvastatin 20 mg at night.\",\"section\":\"subjective\",\"text\":\"I have no nausea.\",\"quote\":\"I have no nausea.\"}]}"
+    }
+  ]
+}

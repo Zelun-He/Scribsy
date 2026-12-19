@@ -2,7 +2,7 @@
 
 Scribsy turns visit audio or typed notes into a draft a clinician can check against the source, edit, and finalize. The draft follows the SOAP format (Subjective, Objective, Assessment, Plan).
 
-**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [System design](docs/architecture/README.md) · [Model results](evals/README.md) · [Run locally](#run-locally)
+**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [System design](docs/architecture/README.md) · [SOAP results](evals/soap-results.md) · [Run locally](#run-locally)
 
 ## Review a visit without an account
 
@@ -43,7 +43,13 @@ The [transcription benchmark](evals/README.md) runs the same 20 synthetic record
 | Tiny (default) | 6.3% | 48/60 |
 | Base | 5.3% | 54/60 |
 
-Base recovered “no dizziness” in one recording but changed “dry cough” to “dry cuff” in another. Both models heard “right ear” as “ride” in the same clip. [Inspect the transcripts](evals/transcripts.json) or run `python -m evals.score --misses` offline. These results cover synthetic speech only. SOAP draft quality remains unmeasured.
+Base recovered “no dizziness” in one recording but changed “dry cough” to “dry cuff” in another. Both models heard “right ear” as “ride” in the same clip. [Inspect the transcripts](evals/transcripts.json) or run `python -m evals.score --misses` offline. These results cover synthetic speech only.
+
+## Did a worked example improve SOAP drafts?
+
+In a [paired evaluation](evals/soap-results.md), a local Qwen model placed 32 of 42 details correctly with each prompt. The revised prompt produced source links in four visits but reduced correctly placed negations from 9/12 to 3/12. It also invented advice in two plans. The experiment stayed out of production. GPT-4o performance remains unmeasured.
+
+[Compare all 28 drafts](evals/README.md#soap-evaluation) · [Inspect the scorer](evals/draft_score.py)
 
 ## Engineering decisions
 
@@ -115,7 +121,7 @@ From the repository root with the Python environment active, run the API workflo
 
 ```bash
 python -m pip install pytest httpx pypdf
-python -m pytest -q tests/test_dashboard_workflow.py tests/test_evidence.py tests/test_note_pdf.py tests/test_evaluation.py
+python -m pytest -q tests/test_dashboard_workflow.py tests/test_evidence.py tests/test_note_pdf.py tests/test_evaluation.py tests/test_draft_score.py
 cd scribsy-frontend
 npm run test:api
 ```

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tablet",
+    "text": "I take lisinopril 10 mg every morning. I have no dizziness. We agreed to check my blood pressure next week.",
+    "phrases": {"subjective": ["lisinopril 10 mg", "no dizziness"], "plan": ["blood pressure"]},
+    "blank": ["objective", "assessment"]
+  },
+  {
+    "id": "micrograms",
+    "text": "I take levothyroxine 75 mcg each morning. I have no tremor. The clinician ordered a thyroid test.",
+    "phrases": {"subjective": ["levothyroxine 75 mcg", "no tremor"], "plan": ["thyroid test"]},
+    "blank": ["objective", "assessment"]
+  },
+  {
+    "id": "decimal",
+    "text": "I take amlodipine 2.5 mg daily. My left foot hurts after walking. The clinician found no swelling.",
+    "phrases": {"subjective": ["amlodipine 2.5 mg", "left foot"], "objective": ["no swelling"]},
+    "blank": ["assessment", "plan"]
+  },
+  {
+    "id": "two-drugs",
+    "text": "I take metformin 500 mg twice a day. I also take atorvastatin 20 mg at night. I have no nausea.",
+    "phrases": {"subjective": ["metformin 500 mg", "atorvastatin 20 mg", "no nausea"]},
+    "blank": ["objective", "assessment", "plan"]
+  }
+]

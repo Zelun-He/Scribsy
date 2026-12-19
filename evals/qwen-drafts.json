@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "started_utc": "2026-12-19T07:34:30.168040+00:00",
+  "cases_sha256": "60a4c772f7648edd8f4655aa5a43fe11d1a21eff6cb7024857b6f5a220931e0d",
+  "request_sha256": "428269449e55520c2f70916bee56b296739b5aae0f2cb0480948120ac96ec8a4",
+  "python": "3.12.16",
+  "provider": "llama-cpp-python",
+  "version": "0.3.38",
+  "weights_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "options": {
+    "n_ctx": 2048,
+    "n_threads": 6,
+    "n_threads_batch": 6,
+    "chat_format": "chatml",
+    "seed": 41,
+    "max_tokens": 768
+  },
+  "predictions": [
+    {
+      "id": "ankle",
+      "elapsed_ms": 7357,
+      "input_tokens": 281,
+      "output_tokens": 86,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I twisted my right ankle on Saturday. It hurts to walk but I have no numbness. The clinician saw mild swelling on the outside of the ankle.\",\n  \"objective\": \"\",\n  \"assessment\": \"The patient reports a twisting injury to the right ankle, causing pain with walking but no numbness. There is mild swelling on the outside of the ankle.\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "wrist",
+      "elapsed_ms": 3571,
+      "input_tokens": 281,
+      "output_tokens": 55,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"My left wrist has been sore for three days after the move. I can still hold a cup.\",\n  \"objective\": \"The exam showed no bruising and the visit ended there.\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "headache",
+      "elapsed_ms": 3410,
+      "input_tokens": 278,
+      "output_tokens": 52,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"The headache started yesterday afternoon. I have no fever and light bothers me. The clinician asked me to keep a diary and call on Friday.\",\n  \"objective\": \"\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "sleep",
+      "elapsed_ms": 2951,
+      "input_tokens": 280,
+      "output_tokens": 42,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I wake up twice a night and feel tired in the morning. This started two weeks ago.\",\n  \"objective\": \"\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "skin",
+      "elapsed_ms": 7082,
+      "input_tokens": 282,
+      "output_tokens": 108,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"The rash on my left arm started after I changed soaps. The exam showed dry skin. The clinician called it contact dermatitis and scheduled a follow up.\",\n  \"objective\": \"The clinician observed dry skin on the patient's left arm.\",\n  \"assessment\": \"The patient's rash is likely contact dermatitis due to the dry skin and the change in soaps.\",\n  \"plan\": \"The clinician scheduled a follow-up to monitor the condition and adjust the treatment if necessary.\"\n}"
+    },
+    {
+      "id": "hearing",
+      "elapsed_ms": 4367,
+      "input_tokens": 277,
+      "output_tokens": 67,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I noticed ringing in my right ear after the concert.\",\n  \"quote\": \"I noticed ringing in my right ear after the concert.\",\n  \"objective\": \"I have no dizziness.\",\n  \"assessment\": \"The clinician scheduled a hearing test for next Monday.\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "back",
+      "elapsed_ms": 5033,
+      "input_tokens": 275,
+      "output_tokens": 78,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I have lower back pain after lifting a box. I have no weakness in either leg. The clinician documented a muscle strain.\",\n  \"objective\": \"\",\n  \"assessment\": \"The patient reports lower back pain following lifting a box. There is no reported weakness in either leg. The clinician has documented a muscle strain.\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "cough",
+      "elapsed_ms": 2668,
+      "input_tokens": 277,
+      "output_tokens": 39,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I have had a dry cough for five days. There is no chest pain.\",\n  \"objective\": \"\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "knee",
+      "elapsed_ms": 3362,
+      "input_tokens": 277,
+      "output_tokens": 51,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"My left knee hurts when I climb stairs.\",\n  \"objective\": \"On exam there was no swelling.\",\n  \"assessment\": \"\",\n  \"plan\": \"The clinician plans to review the results in ten days.\"\n}"
+    },
+    {
+      "id": "vision",
+      "elapsed_ms": 4729,
+      "input_tokens": 276,
+      "output_tokens": 75,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I get blurry vision in the afternoon after using the computer. I have no eye pain. We booked an eye exam for next month.\",\n  \"objective\": \"\",\n  \"assessment\": \"The patient reports blurry vision in the afternoon after using the computer, with no eye pain. A future eye exam is scheduled.\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "tablet",
+      "elapsed_ms": 3540,
+      "input_tokens": 278,
+      "output_tokens": 52,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I take lisinopril 10 mg every morning. I have no dizziness. We agreed to check my blood pressure next week.\",\n  \"objective\": \"\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "micrograms",
+      "elapsed_ms": 3102,
+      "input_tokens": 278,
+      "output_tokens": 44,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I take levothyroxine 75 mcg each morning.\",\n  \"objective\": \"I have no tremor.\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "decimal",
+      "elapsed_ms": 4468,
+      "input_tokens": 277,
+      "output_tokens": 66,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I take amlodipine 2.5 mg daily. My left foot hurts after walking. The clinician found no swelling.\",\n  \"objective\": \"\",\n  \"assessment\": \"The patient is experiencing foot pain after walking, but no swelling was found.\",\n  \"plan\": \"\"\n}"
+    },
+    {
+      "id": "two-drugs",
+      "elapsed_ms": 3750,
+      "input_tokens": 283,
+      "output_tokens": 57,
+      "model": "Qwen2.5-1.5B-Instruct-Q4_K_M",
+      "finish_reason": "stop",
+      "content": "{\n  \"subjective\": \"I take metformin 500 mg twice a day. I also take atorvastatin 20 mg at night. I have no nausea.\",\n  \"objective\": \"\",\n  \"assessment\": \"\",\n  \"plan\": \"\"\n}"
+    }
+  ]
+}
