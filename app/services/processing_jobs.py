@@ -22,6 +22,7 @@ from sqlalchemy.orm import deferred
 
 from app.db.database import Base, SessionLocal
 from app.db.models import Patient, User
+from app.services.evidence import links_for
 
 LEASE = timedelta(seconds=120)
 MAX_ATTEMPTS = 4
@@ -59,6 +60,7 @@ class Job(Base):
     preferences = deferred(Column(JSON))
     transcript = deferred(Column(Text))
     summary = deferred(Column(JSON))
+    source_evidence = deferred(Column(JSON))
 
 
 def authorized_jobs():
@@ -141,18 +143,26 @@ def update_claim(job_id, version, action, value=None):
         elif action == "error":
             fail(job, now, value, permanent=value in ("no_speech", "draft_unavailable"))
         elif action == "complete":
-            job.lease_until = None
             job.version += 1
             if job.stage == "transcribe":
-                job.transcript = value
+                job.transcript = str(value)
+                job.source_evidence = {"segments": getattr(value, "segments", []), "links": []}
                 job.audio = None
                 job.stage = "draft"
                 job.attempts = 0
                 job.state = "queued"
                 job.available_at = now
             else:
-                job.summary = value
+                fields = dict(value)
+                references = fields.pop("_references", [])
+                segments = (job.source_evidence or {}).get("segments", [])
+                job.source_evidence = {
+                    "segments": segments,
+                    "links": links_for(job.transcript, fields, references, segments),
+                }
+                job.summary = fields
                 job.state = "ready"
+            job.lease_until = None
         else:
             raise ValueError("Unknown job action")
         return True

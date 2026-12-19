@@ -110,7 +110,7 @@ class NoteBase(BaseModel):
     audio_secure_deleted: Optional[bool] = False
 
 class NoteCreate(NoteBase):
-    pass
+    evidence: Optional[dict] = Field(None, exclude=True)
 
 class NoteUpdate(BaseModel):
     note_type: Optional[str] = None
@@ -192,6 +192,7 @@ class NoteProvenanceRead(BaseModel):
     section: Optional[str] = None
     sentence_index: int
     text: str
+    source_quote: Optional[str] = None
     transcript_start_ms: Optional[int] = None
     transcript_end_ms: Optional[int] = None
     audio_start_ms: Optional[int] = None

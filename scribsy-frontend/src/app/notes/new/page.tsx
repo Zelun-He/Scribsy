@@ -12,7 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Patient } from '@/types';
+import { Patient, type Evidence } from '@/types';
 import { ClinicalNote } from '@/components/notes/clinical-note';
 import { AudioCapture } from '@/components/notes/audio-capture';
 import styles from './new-note.module.css';
@@ -44,7 +44,16 @@ const isSOAPNote = (value: unknown): value is SOAPNote => {
 const hasDraftText = (value: unknown): value is SOAPNote =>
   isSOAPNote(value) && [value.subjective, value.objective, value.assessment, value.plan].some(field => field.trim());
 
-const EMPTY_NEW_DRAFT = { content: '', selectedPatientId: '', visitId: '', noteType: '', status: 'pending_review', transcription: '', patientFirstName: '', patientLastName: '', patientDOB: '', patientPhone: '', patientEmail: '', patientAddress: '', soap_subjective: '', soap_objective: '', soap_assessment: '', soap_plan: '', audioName: '' };
+function restoreEvidence(value: string): Evidence | undefined {
+  if (!value) return;
+  try {
+    const data = JSON.parse(value);
+    if (typeof data?.signature === 'string' && Array.isArray(data.links) &&
+        data.links.every((item: unknown) => item && typeof item === 'object')) return data;
+  } catch { /* A damaged reference must never prevent restoring visit text. */ }
+}
+
+const EMPTY_NEW_DRAFT = { evidence: '', content: '', selectedPatientId: '', visitId: '', noteType: '', status: 'pending_review', transcription: '', patientFirstName: '', patientLastName: '', patientDOB: '', patientPhone: '', patientEmail: '', patientAddress: '', soap_subjective: '', soap_objective: '', soap_assessment: '', soap_plan: '', audioName: '' };
 
 function NewNotePageContent() {
   const { user } = useAuth();
@@ -62,6 +71,7 @@ function NewNotePageContent() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isGeneratingSoap, setIsGeneratingSoap] = useState(false);
   const [transcription, setTranscription] = useState('');
+  const [evidence, setEvidence] = useState<Evidence>();
   const [soapNote, setSoapNote] = useState<SOAPNote | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -93,7 +103,7 @@ function NewNotePageContent() {
   const creationStartedRef = useRef(Date.now());
   const router = useRouter();
 
-  const draftValue = useMemo(() => ({ content, selectedPatientId, visitId, noteType, status, transcription, patientFirstName, patientLastName, patientDOB, patientPhone, patientEmail, patientAddress, soap_subjective: soapNote?.subjective || '', soap_objective: soapNote?.objective || '', soap_assessment: soapNote?.assessment || '', soap_plan: soapNote?.plan || '', audioName: audioFile?.name || recoveredAudioName }), [content, selectedPatientId, visitId, noteType, status, transcription, patientFirstName, patientLastName, patientDOB, patientPhone, patientEmail, patientAddress, soapNote, audioFile, recoveredAudioName]);
+  const draftValue = useMemo(() => ({ evidence: evidence ? JSON.stringify(evidence) : '', content, selectedPatientId, visitId, noteType, status, transcription, patientFirstName, patientLastName, patientDOB, patientPhone, patientEmail, patientAddress, soap_subjective: soapNote?.subjective || '', soap_objective: soapNote?.objective || '', soap_assessment: soapNote?.assessment || '', soap_plan: soapNote?.plan || '', audioName: audioFile?.name || recoveredAudioName }), [content, selectedPatientId, visitId, noteType, status, transcription, patientFirstName, patientLastName, patientDOB, patientPhone, patientEmail, patientAddress, soapNote, audioFile, recoveredAudioName, evidence]);
   const draft = useNoteDraft({
     scope: draftKey(user?.id || 0, 'new'), initial: EMPTY_NEW_DRAFT, value: draftValue,
     enabled: !!user && !user.is_demo,
@@ -106,6 +116,7 @@ function NewNotePageContent() {
       setNoteType(saved.noteType);
       setStatus(saved.status);
       setTranscription(saved.transcription);
+      setEvidence(restoreEvidence(saved.evidence));
       setPatientFirstName(saved.patientFirstName);
       setPatientLastName(saved.patientLastName);
       setPatientDOB(saved.patientDOB);
@@ -194,6 +205,7 @@ function NewNotePageContent() {
   const handleAudioReady = useCallback((file: File) => {
     setAudioFile(file);
     setTranscription('');
+    setEvidence(undefined);
     setSoapNote(null);
     setError('');
   }, []);
@@ -215,6 +227,7 @@ function NewNotePageContent() {
       );
 
       jumpToResult.current = true;
+      setEvidence(response.evidence);
       setTranscription(response.transcript?.trim() ? response.transcript : '');
 
       // A successful transcription can arrive without a usable summary.
@@ -243,7 +256,8 @@ function NewNotePageContent() {
     setIsGeneratingSoap(true);
     setError('');
     try {
-      const summary = await apiClient.summarizeNoteText(sourceText);
+      const { evidence: references, ...summary } = await apiClient.summarizeNoteText(sourceText, evidence);
+      setEvidence(references);
       if (!hasDraftText(summary)) {
         setError('No SOAP sections were returned. Review the visit text and try again.');
         return;
@@ -344,6 +358,7 @@ function NewNotePageContent() {
         actual_time_minutes: Math.max(1, Math.ceil((Date.now() - creationStartedRef.current) / 60000)),
         time_saved_minutes: Math.max(0, 15 - Math.ceil((Date.now() - creationStartedRef.current) / 60000)),
         transcript: transcription || undefined,
+        evidence,
         soap_subjective: soapNote?.subjective || undefined,
         soap_objective: soapNote?.objective || undefined,
         soap_assessment: soapNote?.assessment || undefined,
@@ -448,7 +463,11 @@ function NewNotePageContent() {
                     id="manual-notes"
                     aria-label="Manual notes"
                     value={content}
-                    onChange={(e) => setContent(e.target.value)}
+                    readOnly={isGeneratingSoap && !transcription}
+                    onChange={(e) => {
+                      setContent(e.target.value);
+                      if (!transcription) setEvidence(undefined);
+                    }}
                     placeholder="Start with the reason for the visit, symptoms, findings, and next steps…"
                     rows={7}
                     className={styles.notesInput}
@@ -531,6 +550,7 @@ function NewNotePageContent() {
               title={soapNote ? "Visit draft" : "Transcript ready"}
               transcriptOnly={!soapNote}
               transcript={transcription || content}
+              sourceLinks={evidence?.links}
               sourceLabel={transcription ? 'Transcript' : 'Visit notes'}
               soap={soapNote || { subjective: '', objective: '', assessment: '', plan: '' }}
               caption={soapNote ? "Save the draft to edit and approve each section." :

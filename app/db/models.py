@@ -1,7 +1,7 @@
 """
 models.py: Defines SQLAlchemy ORM models for the database.
 """
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, Date, Boolean, Float
+from sqlalchemy import JSON, Column, Integer, String, DateTime, ForeignKey, Text, Date, Boolean, Float
 from sqlalchemy.orm import relationship
 import datetime
 import pytz
@@ -69,6 +69,7 @@ class Note(Base):
     storage_provider = Column(String, nullable=True, default="local")  # "local" or "s3"
     
     # Transcription and AI processing fields
+    source_segments = Column(JSON, nullable=True)
     transcript = Column(Text, nullable=True)  # Full transcribed conversation
     soap_subjective = Column(Text, nullable=True)  # SOAP: Subjective
     soap_objective = Column(Text, nullable=True)  # SOAP: Objective  
@@ -158,6 +159,7 @@ class NoteProvenance(Base):
     section = Column(String, nullable=True)  # subjective/objective/assessment/plan/content
     sentence_index = Column(Integer, nullable=False)
     text = Column(Text, nullable=False)
+    source_quote = Column(Text, nullable=True)
     transcript_start_ms = Column(Integer, nullable=True)
     transcript_end_ms = Column(Integer, nullable=True)
     audio_start_ms = Column(Integer, nullable=True)

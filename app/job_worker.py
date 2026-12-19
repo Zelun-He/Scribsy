@@ -19,15 +19,16 @@ async def infer(audio, transcript, preferences):
     if transcript is not None:
         if not settings.openai_api_key:
             return "error", "draft_unavailable"
-        result = (await summarize_note(transcript, preferences=preferences)).model_dump()
+        summary = await summarize_note(transcript, preferences=preferences)
+        result = summary.model_dump()
         if not any(v.strip() for v in result.values()):
             return "error", "draft_failed"
-        return "complete", result
+        return "complete", {**result, "_references": summary.references}
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "recording"
         path.write_bytes(audio)
-        text = (await transcription_service.transcribe(path)).strip()
-    if not text or text == "No speech detected in audio file.":
+        text = await transcription_service.transcribe(path)
+    if not text.strip() or text == "No speech detected in audio file.":
         return "error", "no_speech"
     return "complete", text
 

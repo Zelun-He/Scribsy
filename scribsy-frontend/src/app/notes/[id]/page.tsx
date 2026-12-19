@@ -98,6 +98,7 @@ export default function NotePage() {
     if (!user) return;
     try {
       const saved = await apiClient.getNote(Number(id));
+      setProvenance([]);
       setNote(saved);
       setContent(sourceContent(saved));
       setEditedSoap(noteSoap(saved));
@@ -110,7 +111,7 @@ export default function NotePage() {
       ]);
       if (extras[0].status === "fulfilled") setHistory(extras[0].value);
       if (extras[1].status === "fulfilled") setCodes(extras[1].value);
-      if (extras[2].status === "fulfilled") setProvenance(extras[2].value);
+      if (extras[2].status === "fulfilled") setProvenance(extras[2].value.filter((row) => row.note_id === saved.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load this note.");
     } finally {
@@ -373,6 +374,21 @@ export default function NotePage() {
   const patient = note.patient_first_name
     ? `${note.patient_first_name} ${note.patient_last_name || ""}`
     : `Patient #${note.patient_id}`;
+  function snippetButton(item?: NoteProvenance) {
+    if (!note?.audio_file || !item || (item.audio_start_ms ?? item.transcript_start_ms) == null) return null;
+    return (
+      <button
+        className={styles.quietButton}
+        disabled={!!busy}
+        onClick={() => void playSnippet(item)}
+      >
+        <Volume2 size={14} />
+        {playingSnippet === item.id
+          ? "Stop source audio"
+          : "Play source audio"}
+      </button>
+    );
+  }
   const rawSource = sourceContent(note);
   const needsSourceReview =
     codes.some(
@@ -494,6 +510,8 @@ export default function NotePage() {
           minute: "2-digit",
         })}
         transcript={note.transcript || rawSource}
+        sourceLinks={provenance}
+        sourceAction={(link) => snippetButton(provenance.find((row) => row === link))}
         sourceLabel={note.transcript ? "Transcript" : "Visit notes"}
         soap={soap}
         plainNote={!hasSoap && !editing ? rawSource || note.transcript || "" : undefined}
@@ -725,23 +743,13 @@ export default function NotePage() {
               <div className={styles.historyRow} key={item.id}>
                 <strong>{item.section || "Note"}</strong>
                 <p>{item.text}</p>
+                {item.source_quote && <blockquote>“{item.source_quote}”</blockquote>}
                 {typeof item.confidence === "number" && (
                   <p className={styles.notice}>
                     Model confidence {Math.round(item.confidence * 100)}%
                   </p>
                 )}
-                {note.audio_file && (
-                  <button
-                    className={styles.quietButton}
-                    disabled={!!busy}
-                    onClick={() => void playSnippet(item)}
-                  >
-                    <Volume2 size={14} />
-                    {playingSnippet === item.id
-                      ? "Stop source audio"
-                      : "Play source audio"}
-                  </button>
-                )}
+                {snippetButton(item)}
               </div>
             ))}
           </div>

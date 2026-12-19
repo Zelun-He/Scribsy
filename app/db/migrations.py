@@ -11,13 +11,15 @@ ADDITIVE_COLUMNS = {
     "patients": ("tenant_id",),
     "notes": (
         "audio_file", "s3_key", "file_size", "content_type", "storage_provider",
-        "transcript", "soap_subjective", "soap_objective", "soap_assessment", "soap_plan",
+        "source_segments", "transcript", "soap_subjective", "soap_objective", "soap_assessment", "soap_plan",
         "original_content", "accuracy_score", "content_changes_count",
         "creation_method", "creation_started_at", "creation_completed_at",
         "baseline_time_minutes", "actual_time_minutes", "time_saved_minutes",
         "locked_by_user_id", "locked_at", "lock_expires_at",
         "audio_retention_days", "audio_deleted_at", "audio_secure_deleted", "tenant_id",
     ),
+    "note_provenance": ("source_quote",),
+    "processing_jobs": ("source_evidence",),
     "appointments": ("status", "checked_in_at"),
 }
 
@@ -29,6 +31,8 @@ def upgrade_legacy_tables(engine):
     with context as conn:
         quote = conn.dialect.identifier_preparer.quote
         for table_name, names in ADDITIVE_COLUMNS.items():
+            if table_name == "processing_jobs" and table_name not in Base.metadata.tables:
+                continue
             existing = {c["name"] for c in inspect(conn).get_columns(table_name)}
             table = Base.metadata.tables[table_name]
             for name in names:

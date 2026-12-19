@@ -13,6 +13,8 @@ from app.services.preferences import load_user_preferences
 from app.api.endpoints.auth import get_current_user
 from app.db.database import get_db
 import os
+import hashlib
+from app.services.evidence import packet
 import uuid
 from datetime import datetime
 from app.config import settings
@@ -117,6 +119,7 @@ async def transcribe(
             response["file_metadata"]["s3_key"] = file_metadata["s3_key"]
             response["file_metadata"]["download_url"] = s3_service.get_file_url(file_metadata["s3_key"])
 
+        summary = None
         if summarize:
             try:
                 prefs = load_user_preferences(current_user.id)
@@ -128,6 +131,10 @@ async def transcribe(
                 response["summary_error"] = getattr(e, "detail", None) or f"Failed to generate SOAP summary: {str(e)}"
                 response["summary"] = None
 
+        response["evidence"] = packet(
+            current_user.id, transcript, summary, getattr(transcript, "segments", []),
+            hashlib.sha256(contents).hexdigest(),
+        )
         return JSONResponse(status_code=200, content=response)
 
     except HTTPException:

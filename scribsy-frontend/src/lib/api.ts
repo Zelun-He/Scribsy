@@ -13,6 +13,8 @@ import {
   ApiError,
   NoteCode,
   NoteProvenance,
+  Evidence,
+  SOAPNote,
 } from '@/types';
 
 // Always use same-origin API path; Next.js rewrites forward this to Railway/backend.
@@ -491,6 +493,7 @@ class ApiClient {
     formData.append('status', noteData.status);
     if (noteData.signed_at) formData.append('signed_at', noteData.signed_at);
     if (noteData.audio_file) formData.append('audio_file', noteData.audio_file);
+    if (noteData.evidence) formData.append('evidence', JSON.stringify(noteData.evidence));
     if (noteData.transcript) formData.append('transcript', noteData.transcript);
     if (noteData.soap_subjective) formData.append('soap_subjective', noteData.soap_subjective);
     if (noteData.soap_objective) formData.append('soap_objective', noteData.soap_objective);
@@ -521,14 +524,14 @@ class ApiClient {
     return this.handleResponse<Note>(response);
   }
 
-  async summarizeNoteText(text: string): Promise<{ subjective: string; objective: string; assessment: string; plan: string }> {
+  async summarizeNoteText(text: string, evidence?: Evidence): Promise<SOAPNote & { evidence?: Evidence }> {
     const response = await fetch(`${this.baseURL}/notes/summarize-text`, {
       method: 'POST',
       headers: this.getHeaders(),
       credentials: this.requestCredentials(),
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, evidence }),
     });
-    return this.handleResponse<{ subjective: string; objective: string; assessment: string; plan: string }>(response);
+    return this.handleResponse<SOAPNote & { evidence?: Evidence }>(response);
   }
 
   async updateNote(id: number, noteData: Partial<CreateNoteRequest>): Promise<Note> {
@@ -652,7 +655,7 @@ class ApiClient {
     const response = await this.doFetch(this.baseURL + '/processing-jobs/' + id + '/result', {
       cache: 'no-store', headers: this.getHeaders(), credentials: this.requestCredentials(),
     });
-    return this.handleResponse<ProcessingJob & { transcript: string; summary: import('@/types').SOAPNote | null }>(response);
+    return this.handleResponse<ProcessingJob & { transcript: string; summary: SOAPNote | null; evidence?: Evidence }>(response);
   }
 
   async updateVisitJob(job: ProcessingJob, action: 'save' | 'retry' | 'dismiss') {

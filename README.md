@@ -28,6 +28,12 @@ flowchart LR
 
 **What happens when four recordings arrive together?** In a [local benchmark](docs/architecture/capacity.md), p95 transcription time rose from 1.37 s to 5.28 s. The [background processing design](docs/architecture/README.md) explores how a clinician could leave and return while a worker processes the recording. An isolated [PostgreSQL prototype](docs/architecture/jobs.md) produced 100 staged results from 100 jobs submitted twice each. The [opt-in background pilot](docs/architecture/pilot.md) connects the dashboard to a separate worker. The request flow above remains the default.
 
+## Check a generated sentence
+
+Select an underlined SOAP sentence to highlight the original words in the transcript or typed visit notes. When the recording is available, **Play source audio** starts at the corresponding Whisper segment. **Back to sentence** or Escape returns to the draft.
+
+The sample visit uses hand-picked examples. For generated drafts, the [source matcher](app/services/evidence.py) accepts a proposed link only when both passages match the text exactly and appear once. A match shows where the words occur. The reviewer still decides whether the passage supports the claim. Changing the source clears the links. Editing a section clears its own links.
+
 ## How well does transcription preserve visit details?
 
 The [transcription benchmark](evals/README.md) runs the same 20 synthetic recordings through Scribsy's real inference code. Two voices read ten fictional visits. Each script has three phrases to check, including “right ear” and “no dizziness.”
@@ -109,7 +115,7 @@ From the repository root with the Python environment active, run the API workflo
 
 ```bash
 python -m pip install pytest httpx pypdf
-python -m pytest -q tests/test_dashboard_workflow.py tests/test_note_pdf.py tests/test_evaluation.py
+python -m pytest -q tests/test_dashboard_workflow.py tests/test_evidence.py tests/test_note_pdf.py tests/test_evaluation.py
 cd scribsy-frontend
 npm run test:api
 ```

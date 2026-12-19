@@ -83,6 +83,7 @@ export interface NoteProvenance {
   note_id: number;
   section?: string; // subjective/objective/assessment/plan/content
   sentence_index: number;
+  source_quote?: string | null;
   text: string;
   transcript_start_ms?: number;
   transcript_end_ms?: number;
@@ -99,7 +100,18 @@ export interface SOAPNote {
   plan: string;
 }
 
+export type SourceLink = Pick<NoteProvenance,
+  'section' | 'text' | 'source_quote' | 'transcript_start_ms' | 'transcript_end_ms'>;
+
+export interface Evidence {
+  links: SourceLink[];
+  segments?: number[][];
+  audio_hash?: string | null;
+  signature?: string;
+}
+
 export interface TranscriptionResult {
+  evidence?: Evidence;
   transcript: string;
   user_id: number;
   username: string;
@@ -144,6 +156,7 @@ export interface Appointment {
 }
 
 export interface CreateNoteRequest {
+  evidence?: Evidence;
   patient_id: number;
   provider_id: number;
   visit_id?: number; // Optional - will be auto-generated if not provided

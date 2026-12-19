@@ -10,6 +10,8 @@ export function readDraft<T>(storage: Storage, key: string, template: T, now = D
     }
     // Drafts contain only the expected string fields, never files or account data.
     const fields = Object.keys(template as object);
+    // Preserve unfinished visits saved before source links were available.
+    if (fields.includes('evidence') && saved.value.evidence === undefined) saved.value.evidence = '';
     if (fields.some(field => typeof saved.value[field] !== 'string')) { storage.removeItem(key); return null; }
     return { version: 1, expiresAt: saved.expiresAt, value: Object.fromEntries(fields.map(field => [field, saved.value[field]])) as T };
   } catch { return null; }

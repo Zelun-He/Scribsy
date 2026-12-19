@@ -9,6 +9,14 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
+class Transcript(str):
+    """A plain transcript string with segment bounds for consumers that need them."""
+    def __new__(cls, text, segments):
+        instance = super().__new__(cls, text)
+        instance.segments = segments
+        return instance
+
+
 class TranscriptionService:
     def __init__(self, model_size: str = None):
         """
@@ -40,7 +48,18 @@ class TranscriptionService:
         with self._inference_lock:
             self._load_model()
             segments, _ = self.model.transcribe(path, beam_size=1)
-            return {"text": " ".join(segment.text.strip() for segment in segments).strip()}
+            parts, bounds = [], []
+            offset = 0
+            for segment in segments:
+                text = segment.text.strip()
+                if not text:
+                    continue
+                start, end = round(segment.start * 1000), round(segment.end * 1000)
+                if 0 <= start < end:
+                    bounds.append([offset, offset + len(text), start, end])
+                parts.append(text)
+                offset += len(text) + 1
+            return {"text": " ".join(parts), "segments": bounds}
 
     async def transcribe(self, audio_path: Path) -> str:
         """
@@ -63,7 +82,7 @@ class TranscriptionService:
                 logger.warning(f"Transcription result too short or empty: '{transcript}'")
                 return "No speech detected in audio file."
             
-            return transcript
+            return Transcript(transcript, result["segments"])
         except Exception as e:
             logger.error(f"Transcription failed: {e}")
             raise Exception(f"Transcription failed: {str(e)}")

@@ -20,6 +20,7 @@ from app.db.database import Base, get_db
 from app.db.models import Note, Patient, User
 from app.services import processing_jobs as jobs
 from app.services.ai_summary import NoteSummary
+from app.services.transcription import Transcript
 
 DSN = os.getenv("SCRIBSY_JOB_TEST_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="requires disposable local PostgreSQL")
@@ -123,7 +124,7 @@ def test_one_transcription_after_restart_and_single_note(pilot, monkeypatch):
 
     async def transcribe(path):
         calls.append(path.read_bytes())
-        return "right ankle"
+        return Transcript("right ankle", [[0, 11, 500, 1450]])
 
     monkeypatch.setattr(job_worker.transcription_service, "transcribe", transcribe)
     assert asyncio.run(job_worker.run_once())
@@ -138,12 +139,15 @@ def test_one_transcription_after_restart_and_single_note(pilot, monkeypatch):
 
     async def draft(source, preferences):
         assert source == "right ankle"
-        return NoteSummary(subjective=source, objective="", assessment="", plan="")
+        draft = NoteSummary(subjective=source, objective="", assessment="", plan="")
+        draft._references = [{"section": "subjective", "text": source, "quote": source}]
+        return draft
 
     monkeypatch.setattr(job_worker, "summarize_note", draft)
     monkeypatch.setattr(job_worker.settings, "openai_api_key", "test-stub")
     assert asyncio.run(job_worker.run_once())
     result = client.get(url + "/result", headers=auth()).json()
+    assert result["evidence"]["links"][0]["transcript_start_ms"] == 500
     assert result["summary"]["subjective"] == "right ankle" and calls == [b"synthetic"]
     assert client.post(url + "/save", headers=auth(), json=version).status_code == 409
 
@@ -157,6 +161,7 @@ def test_one_transcription_after_restart_and_single_note(pilot, monkeypatch):
     assert client.get(ROOT, headers=auth()).json() == []
     with sessions() as db:
         note = db.scalars(select(Note)).one()
+        assert note.provenance[0].transcript_end_ms == 1450
         assert (note.provider_id, note.patient_id, note.status, note.transcript) == (
             1,
             1,

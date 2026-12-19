@@ -203,6 +203,7 @@ export function ProcessingJobs({
                 <ClinicalNote
                   title={preview.summary ? "Visit draft" : "Transcript ready"}
                   transcript={preview.transcript}
+                  sourceLinks={preview.evidence?.links}
                   transcriptOnly={!preview.summary}
                   soap={
                     preview.summary ?? {

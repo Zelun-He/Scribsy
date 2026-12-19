@@ -246,3 +246,21 @@
   .reader mark, .reader mark[data-current="true"] { background: transparent; color: inherit; border: 0; }
   .find, .steps { display: none; }
 }
+
+.sourceHint, .sourceBar { color: var(--muted-foreground); font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+.sourceBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.sourceBar time { font-variant-numeric: tabular-nums; }
+.sourceBar button { color: var(--link); font-weight: 600; min-height: 32px; cursor: pointer; }
+.sourceLink {
+  display: inline; color: inherit; font: inherit; text-align: inherit; white-space: inherit;
+  cursor: pointer; padding: 0; border: 0; background: transparent; border-radius: 3px;
+  text-decoration: underline dotted var(--link); text-underline-offset: 4px;
+  overflow-wrap: anywhere; max-width: 100%; vertical-align: baseline;
+}
+.sourceLink:hover, .sourceLink[aria-pressed="true"] { color: var(--link); background: var(--accent); text-decoration-style: solid; }
+.sourceLink:focus-visible, .sourceBar button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.reader mark[data-linked] { scroll-margin-block: 5rem; }
+@media print {
+  .sourceBar, .sourceHint, .sourceLink sup { display: none; }
+  .sectionBody p .sourceLink { display: inline; color: inherit; background: none; text-decoration: none; }
+}

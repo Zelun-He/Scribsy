@@ -17,6 +17,7 @@ from app.config import settings
 from app.crud.notes import generate_visit_id
 from app.db.database import get_db
 from app.db.models import Note, Patient, User
+from app.services.evidence import attach
 from app.services.preferences import load_user_preferences
 from app.services.processing_jobs import Job, authorized_jobs
 
@@ -149,7 +150,12 @@ def result(job_id: UUID, user: Owner, db: Database):
     job = find(db, user, job_id, lock=True)
     if not job.transcript:
         raise HTTPException(409, "Transcript unavailable")
-    return {**metadata(job), "transcript": job.transcript, "summary": job.summary}
+    return {
+        **metadata(job),
+        "transcript": job.transcript,
+        "summary": job.summary,
+        "evidence": {"links": (job.source_evidence or {}).get("links", [])},
+    }
 
 
 class Revision(BaseModel):
@@ -191,12 +197,13 @@ def save(job_id: UUID, request: Revision, user: Owner, db: Database):
         content=compose_note_content(job.transcript, fields),
         **fields,
     )
+    attach(note, job.source_evidence or {})
     db.add(note)
     db.flush()
     job.note_id = note_id = note.id
     job.version += 1
     job.state = "saved"
-    job.transcript = job.summary = job.preferences = None
+    job.transcript = job.summary = job.preferences = job.source_evidence = None
     db.commit()
     return {"note_id": note_id}
 

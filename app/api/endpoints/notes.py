@@ -1,3 +1,6 @@
+import hashlib
+import json
+from app.services import evidence as sources
 from fastapi import APIRouter, Depends, HTTPException, Query, File, UploadFile, Form, Request
 from fastapi.responses import Response, FileResponse
 from sqlalchemy.orm import Session
@@ -23,6 +26,7 @@ router = APIRouter(prefix="/notes", tags=["notes"])
 
 class SummarizeTextRequest(BaseModel):
     text: str
+    evidence: Optional[dict] = None
 
 
 def compose_note_content(content: str, soap_values: dict) -> str:
@@ -44,7 +48,10 @@ async def summarize_text(
         raise HTTPException(status_code=400, detail="Text is required")
     prefs = load_user_preferences(current_user.id)
     summary = await summarize_note(source_text, preferences=prefs)
+    previous = sources.unpack(current_user.id, source_text, payload.evidence)
     return {
+        "evidence": sources.packet(current_user.id, source_text, summary,
+                                   previous.get("segments", []), previous.get("audio_hash")),
         "subjective": summary.subjective,
         "objective": summary.objective,
         "assessment": summary.assessment,
@@ -80,6 +87,8 @@ def create_note_json(
     # Force ownership and tenant namespace; never trust IDs supplied by clients.
     data = payload.model_dump()
     data["tenant_id"] = current_user.tenant_id
+    # Only a server-side upload can associate a recording with a note.
+    data["audio_file"] = None
     data["content"] = compose_note_content(data["content"], {key: data.get(key) for key in ("soap_subjective", "soap_objective", "soap_assessment", "soap_plan")})
     data["original_content"] = data["content"]
     data["accuracy_score"] = 100.0
@@ -95,6 +104,7 @@ def create_note_json(
     note = models.Note(**data)
     note.created_at = datetime.utcnow()
     note.updated_at = datetime.utcnow()
+    sources.attach(note, sources.unpack(current_user.id, sources.source_for(note), payload.evidence))
     db.add(note)
     db.commit()
     db.refresh(note)
@@ -119,6 +129,7 @@ async def create_note(
     client_timezone: Optional[str] = Form(None),  # Client timezone
     client_timestamp: Optional[str] = Form(None),  # Client timestamp
     transcript: Optional[str] = Form(None),
+    evidence: Optional[str] = Form(None),
     soap_subjective: Optional[str] = Form(None),
     soap_objective: Optional[str] = Form(None),
     soap_assessment: Optional[str] = Form(None),
@@ -261,6 +272,19 @@ async def create_note(
         db_note.accuracy_score = 100.0  # Start at 100% accuracy
         db_note.content_changes_count = 0  # No changes yet
         
+        try:
+            bundle = json.loads(evidence) if evidence else {}
+        except (ValueError, RecursionError):
+            bundle = {}
+        source = sources.source_for(db_note)
+        data = sources.unpack(current_user.id, source, bundle)
+        if transcription and source == transcription:
+            data = sources.packet(current_user.id, source, soap_summary, getattr(transcription, "segments", []))
+        audio_hash = None
+        if data.get("audio_hash") and audio_file_path:
+            with open(audio_file_path, "rb") as recording:
+                audio_hash = hashlib.file_digest(recording, "sha256").hexdigest()
+        sources.attach(db_note, data, audio_hash=audio_hash)
         db.add(db_note)
         db.commit()
         db.refresh(db_note)
@@ -747,6 +771,8 @@ def update_note(note_id: int, note: schemas.NoteUpdate, db: Session = Depends(ge
     
     if db_note.status in ("finalized", "signed", "completed") or db_note.signed_at:
         raise HTTPException(status_code=409, detail="Finalized notes are locked and cannot be edited")
+    if note.audio_file is not None and note.audio_file != db_note.audio_file:
+        raise HTTPException(status_code=400, detail="Recording paths cannot be changed")
     if note.status is not None and note.status not in ("draft", "pending_review", "finalized", "cancelled"):
         raise HTTPException(status_code=400, detail="Invalid note status")
     if note.signed_at is not None and note.status != "finalized":
@@ -783,6 +809,7 @@ def update_note(note_id: int, note: schemas.NoteUpdate, db: Session = Depends(ge
     if any(key in changed_fields for key in soap_keys):
         values = {key: getattr(note, key) if key in changed_fields else getattr(db_note, key) for key in soap_keys}
         note.content = compose_note_content(note.content if note.content is not None else db_note.content, values)
+    sources.invalidate(db_note, note.model_dump(exclude_unset=True))
     db_note = crud_notes.update_note(db, note_id, note)
     try:
         hist = models.NoteHistory(
@@ -812,18 +839,27 @@ async def generate_soap_for_note(
 
     if db_note.status in ("finalized", "signed", "completed") or db_note.signed_at:
         raise HTTPException(status_code=409, detail="Finalized notes are locked and cannot be edited")
-    source_text = (db_note.transcript or "").strip() or (db_note.content or "").strip()
+    source_text = sources.source_for(db_note)
     if not source_text:
         raise HTTPException(status_code=400, detail="No transcript or note content available to summarize")
 
     prefs = load_user_preferences(current_user.id)
+    before = tuple(getattr(db_note, f"soap_{key}") for key in sources.KEYS)
     summary = await summarize_note(source_text, preferences=prefs)
 
+    db.refresh(db_note, with_for_update=True)
+    if (
+        db_note.signed_at or db_note.status in ("signed", "completed", "finalized")
+        or sources.source_for(db_note) != source_text
+        or tuple(getattr(db_note, f"soap_{key}") for key in sources.KEYS) != before
+    ):
+        raise HTTPException(409, detail="The note changed. Reload before generating a draft.")
     db_note.soap_subjective = summary.subjective
     db_note.soap_objective = summary.objective
     db_note.soap_assessment = summary.assessment
     db_note.soap_plan = summary.plan
     db_note.content = compose_note_content(db_note.content, {"soap_subjective": summary.subjective, "soap_objective": summary.objective, "soap_assessment": summary.assessment, "soap_plan": summary.plan})
+    sources.attach(db_note, sources.packet(current_user.id, source_text, summary, db_note.source_segments or []))
     if db_note.status == "draft":
         db_note.status = "pending_review"
 
