@@ -2,7 +2,7 @@
 
 Scribsy turns visit audio or typed notes into a draft a clinician can check against the source, edit, and finalize. The draft follows the SOAP format (Subjective, Objective, Assessment, Plan).
 
-**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [See model results](evals/README.md) · [Run locally](#run-locally)
+**[Try a sample visit](https://scribsy.vercel.app/sample-visit)** · [Preview the dashboard](https://scribsy.vercel.app/dashboard) · [System design](docs/architecture/README.md) · [Model results](evals/README.md) · [Run locally](#run-locally)
 
 ## Review a visit without an account
 
@@ -25,6 +25,8 @@ flowchart LR
 ```
 
 [Next.js on Vercel](scribsy-frontend/next.config.js) serves the public demo under `/api/demo` and forwards other API requests to [FastAPI on Railway](app/main.py). For an account visit, faster-whisper transcribes audio on the API server. Typed notes skip that step. When the user requests a draft, the API sends text to OpenAI and [validates four string fields with Pydantic](app/services/ai_summary.py). A valid response can still contain factual errors, so the clinician reviews the source before signing.
+
+**What happens when four recordings arrive together?** In a [local benchmark](docs/architecture/capacity.md), p95 transcription time rose from 1.37 s to 5.28 s. The [background processing design](docs/architecture/README.md) explores how a clinician could leave and return while a worker processes the recording. An isolated [PostgreSQL prototype](docs/architecture/jobs.md) produced 100 staged results from 100 jobs submitted twice each. The live app still uses the request flow above.
 
 ## How well does transcription preserve visit details?
 

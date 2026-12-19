@@ -1,0 +1,205 @@
+{
+  "tiny_revision": "d90ca5fe260221311c53c58e660288d3deb8d356",
+  "python": "3.12.16",
+  "platform": "x86_64",
+  "packages": {
+    "ctranslate2": "4.9.4",
+    "faster-whisper": "1.2.1",
+    "av": "18.1.0"
+  },
+  "visits_sha256": "07df32e9849e8612ece2d2aedea7a8b77275197181af94c91f876dabebed98ea",
+  "matches_reference_wavs": true,
+  "audio_seconds": {
+    "ankle-slt": 8.135,
+    "ankle-rms": 8.665,
+    "wrist-slt": 7.445,
+    "wrist-rms": 8.745,
+    "headache-slt": 7.795,
+    "headache-rms": 8.84,
+    "sleep-slt": 8.12,
+    "sleep-rms": 8.97,
+    "skin-slt": 8.89,
+    "skin-rms": 10.43,
+    "hearing-slt": 7.315,
+    "hearing-rms": 8.155,
+    "back-slt": 7.4,
+    "back-rms": 8.125,
+    "cough-slt": 7.005,
+    "cough-rms": 7.55,
+    "knee-slt": 7.64,
+    "knee-rms": 8.52,
+    "vision-slt": 7.165,
+    "vision-rms": 7.99
+  },
+  "batches": {
+    "1": [
+      {
+        "elapsed_ms": 1295.846,
+        "latency_ms": {
+          "ankle-slt": 1295.817
+        }
+      },
+      {
+        "elapsed_ms": 1440.825,
+        "latency_ms": {
+          "ankle-rms": 1440.769
+        }
+      },
+      {
+        "elapsed_ms": 1367.34,
+        "latency_ms": {
+          "wrist-slt": 1367.313
+        }
+      },
+      {
+        "elapsed_ms": 1182.738,
+        "latency_ms": {
+          "wrist-rms": 1182.71
+        }
+      },
+      {
+        "elapsed_ms": 1180.011,
+        "latency_ms": {
+          "headache-slt": 1179.984
+        }
+      },
+      {
+        "elapsed_ms": 1130.985,
+        "latency_ms": {
+          "headache-rms": 1130.958
+        }
+      },
+      {
+        "elapsed_ms": 1022.351,
+        "latency_ms": {
+          "sleep-slt": 1022.324
+        }
+      },
+      {
+        "elapsed_ms": 1170.833,
+        "latency_ms": {
+          "sleep-rms": 1170.805
+        }
+      },
+      {
+        "elapsed_ms": 1344.492,
+        "latency_ms": {
+          "skin-slt": 1344.464
+        }
+      },
+      {
+        "elapsed_ms": 1160.175,
+        "latency_ms": {
+          "skin-rms": 1160.149
+        }
+      },
+      {
+        "elapsed_ms": 1138.274,
+        "latency_ms": {
+          "hearing-slt": 1138.249
+        }
+      },
+      {
+        "elapsed_ms": 1199.028,
+        "latency_ms": {
+          "hearing-rms": 1199.0
+        }
+      },
+      {
+        "elapsed_ms": 1064.404,
+        "latency_ms": {
+          "back-slt": 1064.372
+        }
+      },
+      {
+        "elapsed_ms": 1269.356,
+        "latency_ms": {
+          "back-rms": 1269.329
+        }
+      },
+      {
+        "elapsed_ms": 1150.126,
+        "latency_ms": {
+          "cough-slt": 1150.101
+        }
+      },
+      {
+        "elapsed_ms": 1137.706,
+        "latency_ms": {
+          "cough-rms": 1137.68
+        }
+      },
+      {
+        "elapsed_ms": 1125.744,
+        "latency_ms": {
+          "knee-slt": 1125.717
+        }
+      },
+      {
+        "elapsed_ms": 1110.226,
+        "latency_ms": {
+          "knee-rms": 1110.202
+        }
+      },
+      {
+        "elapsed_ms": 1307.566,
+        "latency_ms": {
+          "vision-slt": 1307.54
+        }
+      },
+      {
+        "elapsed_ms": 1070.273,
+        "latency_ms": {
+          "vision-rms": 1070.248
+        }
+      }
+    ],
+    "4": [
+      {
+        "elapsed_ms": 4950.618,
+        "latency_ms": {
+          "ankle-slt": 1178.027,
+          "ankle-rms": 2384.51,
+          "wrist-slt": 3692.588,
+          "wrist-rms": 4950.591
+        }
+      },
+      {
+        "elapsed_ms": 5031.567,
+        "latency_ms": {
+          "headache-slt": 1192.576,
+          "headache-rms": 2368.572,
+          "sleep-slt": 3646.75,
+          "sleep-rms": 5031.447
+        }
+      },
+      {
+        "elapsed_ms": 5042.504,
+        "latency_ms": {
+          "skin-slt": 1299.714,
+          "skin-rms": 2579.953,
+          "hearing-slt": 3837.017,
+          "hearing-rms": 5042.474
+        }
+      },
+      {
+        "elapsed_ms": 5277.303,
+        "latency_ms": {
+          "back-slt": 1224.612,
+          "back-rms": 2554.267,
+          "cough-slt": 3809.536,
+          "cough-rms": 5277.273
+        }
+      },
+      {
+        "elapsed_ms": 5702.515,
+        "latency_ms": {
+          "knee-slt": 1404.548,
+          "knee-rms": 2870.437,
+          "vision-slt": 4441.073,
+          "vision-rms": 5702.486
+        }
+      }
+    ]
+  }
+}
