@@ -31,6 +31,7 @@ import {
   timeLabel,
 } from "@/lib/dashboard";
 import { initials, reviewLabel, todayOverview } from "@/lib/today";
+import { ProcessingJobs } from "./ProcessingJobs";
 import { VisitCard } from "./VisitCard";
 import d from "./dashboard.module.css";
 import s from "./today.module.css";
@@ -421,6 +422,10 @@ export default function AuthenticatedDashboard({
               stale={!!error}
               busy={checkingIn}
             />
+            {process.env.NEXT_PUBLIC_PROCESSING_JOBS === "true" &&
+              !preview && user && !user.is_demo && (
+                <ProcessingJobs key={user.id} patients={patients} />
+              )}
             <div className={s.columns}>
               <section
                 className={s.panel + " " + s.reviews}

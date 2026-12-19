@@ -19,6 +19,21 @@ import {
 const API_BASE_URL = '/api';
 
 
+export interface ProcessingJob {
+  id: string;
+  patient_id: number;
+  note_type: string;
+  created_at: string;
+  expires_at: string;
+  stage: 'transcribe' | 'draft';
+  state: 'queued' | 'running' | 'ready' | 'failed' | 'saved';
+  attempts: number;
+  version: number;
+  error_code: string | null;
+  transcript_available: boolean;
+  note_id: number | null;
+}
+
 class ApiClient {
   private baseURL: string;
   private token: string | null = null; // kept for backward co
@@ -609,6 +624,46 @@ class ApiClient {
       credentials: this.requestCredentials(),
     });
     return this.handleResponse(response);
+  }
+
+  async queueVisit(file: File, patient: string, type: string, visit: string, key: string) {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('patient_id', patient);
+    body.append('note_type', type);
+    if (visit) body.append('visit_id', visit);
+    const headers = new Headers(this.getHeaders());
+    headers.delete('Content-Type');
+    headers.set('Idempotency-Key', key);
+    const response = await this.doFetch(this.baseURL + '/processing-jobs', {
+      method: 'POST', headers, body, credentials: this.requestCredentials(),
+    });
+    return this.handleResponse<ProcessingJob>(response);
+  }
+
+  async processingJobs() {
+    const response = await this.doFetch(this.baseURL + '/processing-jobs', {
+      cache: 'no-store', headers: this.getHeaders(), credentials: this.requestCredentials(),
+    });
+    return this.handleResponse<ProcessingJob[]>(response);
+  }
+
+  async visitResult(id: string) {
+    const response = await this.doFetch(this.baseURL + '/processing-jobs/' + id + '/result', {
+      cache: 'no-store', headers: this.getHeaders(), credentials: this.requestCredentials(),
+    });
+    return this.handleResponse<ProcessingJob & { transcript: string; summary: import('@/types').SOAPNote | null }>(response);
+  }
+
+  async updateVisitJob(job: ProcessingJob, action: 'save' | 'retry' | 'dismiss') {
+    const remove = action === 'dismiss';
+    const path = this.baseURL + '/processing-jobs/' + job.id;
+    const response = await this.doFetch(path + (remove ? '?version=' + job.version : '/' + action), {
+      method: remove ? 'DELETE' : 'POST', credentials: this.requestCredentials(),
+      headers: this.getHeaders(), body: remove ? undefined : JSON.stringify({ version: job.version }),
+    });
+    if (remove && response.status === 204) return null;
+    return this.handleResponse<{note_id: number | null}>(response);
   }
 
   // Transcription endpoint

@@ -165,6 +165,32 @@ function NewNotePageContent() {
     }
   }, [error, isGeneratingSoap, isTranscribing]);
 
+  const submission = useRef<{file: File; details: string; key: string} | null>(null);
+  const [queueing, setQueueing] = useState(false);
+  const queueAudio = async () => {
+    if (!audioFile || !canQueue) return;
+    const visit = visitId.trim();
+    if (visit && (!/^\d+$/.test(visit) || Number(visit) < 1 || Number(visit) > 2147483647)) {
+      setError('Enter a positive visit ID or leave it blank.');
+      return;
+    }
+    setQueueing(true);
+    setError('');
+    try {
+      const details = JSON.stringify([selectedPatientId, noteType, visit]);
+      if (submission.current?.file !== audioFile || submission.current.details !== details) {
+        submission.current = { file: audioFile, details, key: crypto.randomUUID() };
+      }
+      const job = await apiClient.queueVisit(audioFile, selectedPatientId, noteType, visit, submission.current.key);
+      draft.clear();
+      show('Recording received. Follow its progress on the dashboard.');
+      router.replace(job.note_id ? '/notes/' + job.note_id : '/dashboard');
+    } catch {
+      setError('Could not confirm the upload. Check the dashboard or retry here with the same recording.');
+      setQueueing(false);
+    }
+  };
+
   const handleAudioReady = useCallback((file: File) => {
     setAudioFile(file);
     setTranscription('');
@@ -343,9 +369,14 @@ function NewNotePageContent() {
   const patientReady = patientEntryMode === 'existing'
     ? selectedPatient?.id.toString() === selectedPatientId && !loadingPatients && !patientsError
     : !!(patientFirstName.trim() && patientLastName.trim() && patientDOB);
-  const busy = isCapturingAudio || isTranscribing || isGeneratingSoap || loading;
+  const busy = queueing || isCapturingAudio || isTranscribing || isGeneratingSoap || loading;
   const hasSource = !!(content.trim() || transcription.trim());
   const canSave = draft.ready && !draft.pending && !busy && !createdNoteId && hasSource && patientReady && !!noteType;
+
+  const backgroundOption = process.env.NEXT_PUBLIC_PROCESSING_JOBS === 'true' && user && !user.is_demo &&
+    audioFile && !hasSource && !soapNote && patientEntryMode === 'existing';
+  const canQueue = !!backgroundOption && draft.ready && !draft.pending && !busy && !createdNoteId &&
+    patientReady && !!noteType && !!audioFile && audioFile.size <= 10 * 1024 * 1024;
 
   const requirements = [
     { label: 'Visit notes', complete: hasSource, target: audioFile && !transcription ? 'transcribe-audio' : 'manual-notes' },
@@ -375,7 +406,7 @@ function NewNotePageContent() {
         {recoveredAudioName && !audioFile && <p role="status" className={styles.notice}>Your text was recovered. Reattach {recoveredAudioName} to use the original audio.</p>}
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          <fieldset disabled={!!draft.pending || !draft.ready || loading || !!createdNoteId} className={styles.fields}>
+          <fieldset disabled={queueing || !!draft.pending || !draft.ready || loading || !!createdNoteId} className={styles.fields}>
             <div className={styles.columns}>
               <div className={styles.captureColumn}>
                 <AudioCapture
@@ -384,10 +415,25 @@ function NewNotePageContent() {
                   onBusyChange={setIsCapturingAudio}
                   onTranscribe={transcribeAudio}
                   isTranscribing={isTranscribing}
-                  disabled={loading || isGeneratingSoap || !draft.ready || !!draft.pending}
+                  disabled={queueing || loading || isGeneratingSoap || !draft.ready || !!draft.pending}
                   mode={captureMode}
                   autoStart={captureMode === 'record' && !recoveredRef.current}
                 />
+
+                {backgroundOption && audioFile && (
+                  <section className={styles.card} aria-label="Background processing">
+                    <strong>Keep working while Scribsy transcribes</strong>
+                    <div className={styles.generateRow}>
+                      <p role="status">{queueing ? 'Keep this tab open until the upload finishes.' :
+                        audioFile.size > 10 * 1024 * 1024 ? 'Background processing supports files up to 10 MB.' :
+                        !patientReady || !noteType ? 'Choose a patient and note type first.' :
+                        'Review on the dashboard within 24 hours. Audio is removed after transcription.'}</p>
+                      <Button type="button" variant="secondary" disabled={!canQueue} loading={queueing} onClick={queueAudio}>
+                        {queueing ? 'Uploading…' : 'Process in background'}
+                      </Button>
+                    </div>
+                  </section>
+                )}
 
                 <section className={styles.card} aria-labelledby="visit-notes-title">
                   <div className={styles.cardHeading}>

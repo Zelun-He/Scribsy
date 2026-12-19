@@ -26,7 +26,7 @@ flowchart LR
 
 [Next.js on Vercel](scribsy-frontend/next.config.js) serves the public demo under `/api/demo` and forwards other API requests to [FastAPI on Railway](app/main.py). For an account visit, faster-whisper transcribes audio on the API server. Typed notes skip that step. When the user requests a draft, the API sends text to OpenAI and [validates four string fields with Pydantic](app/services/ai_summary.py). A valid response can still contain factual errors, so the clinician reviews the source before signing.
 
-**What happens when four recordings arrive together?** In a [local benchmark](docs/architecture/capacity.md), p95 transcription time rose from 1.37 s to 5.28 s. The [background processing design](docs/architecture/README.md) explores how a clinician could leave and return while a worker processes the recording. An isolated [PostgreSQL prototype](docs/architecture/jobs.md) produced 100 staged results from 100 jobs submitted twice each. The live app still uses the request flow above.
+**What happens when four recordings arrive together?** In a [local benchmark](docs/architecture/capacity.md), p95 transcription time rose from 1.37 s to 5.28 s. The [background processing design](docs/architecture/README.md) explores how a clinician could leave and return while a worker processes the recording. An isolated [PostgreSQL prototype](docs/architecture/jobs.md) produced 100 staged results from 100 jobs submitted twice each. The [opt-in background pilot](docs/architecture/pilot.md) connects the dashboard to a separate worker. The request flow above remains the default.
 
 ## How well does transcription preserve visit details?
 

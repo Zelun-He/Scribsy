@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     
     # Authentication Configuration
     demo_enabled: bool = True
+    processing_jobs_enabled: bool = False
     secret_key: str = os.getenv("SECRET_KEY", "supersecretkey")
     algorithm: str = os.getenv("ALGORITHM", "HS256")
     access_token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))  # HIPAA: shorter sessions

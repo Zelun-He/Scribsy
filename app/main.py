@@ -264,6 +264,11 @@ app.add_middleware(SecurityHeadersMiddleware)
 # Mount API routers
 app.include_router(dashboard_router)
 app.include_router(transcribe_router)
+if settings.processing_jobs_enabled:
+    if engine.dialect.name != "postgresql":
+        raise RuntimeError("Background processing requires PostgreSQL")
+    from app.api.endpoints.processing_jobs import router as processing_router
+    app.include_router(processing_router)
 app.include_router(notes_router)
 app.include_router(auth_router)
 app.include_router(patients_router, prefix="/patients", tags=["patients"])

@@ -1,12 +1,12 @@
 # From upload to a recoverable draft
 
-[Measurements](capacity.md) · [Job contract and failure tests](jobs.md) · [Architecture decisions](decisions.md)
+[Try the background pilot](pilot.md) · [Measurements](capacity.md) · [Job contract and failure tests](jobs.md) · [Architecture decisions](decisions.md)
 
 **Design question.** Can a clinician upload once, close the tab and come back to a reviewable transcript even if drafting fails?
 
-Today the browser waits for inference. In a local experiment, increasing the number of simultaneous calls from one to four raised p95 completion time from **1.37 s to 5.28 s** on short synthetic recordings. Throughput stayed below one clip per second. A queue would let the API acknowledge durable work sooner. Processing more audio per second would still require additional inference capacity.
+By default the browser waits for inference. In a local experiment, increasing the number of simultaneous calls from one to four raised p95 completion time from **1.37 s to 5.28 s** on short synthetic recordings. Throughput stayed below one clip per second. A queue would let the API acknowledge durable work sooner. Processing more audio per second would still require additional inference capacity.
 
-## What runs today
+## Default request flow
 
 This traces an authenticated visit with audio. The [public demos](../../README.md) use fictional data and bypass this path.
 
@@ -57,4 +57,4 @@ The database owns progress. The worker saves a transcript before it requests a d
 | Recover work | Recover every deliberately interrupted eligible job in the test set. Keep the transcript on draft failure. | Simulated lease expiry and rollback passed |
 | Bound retries | Permit three automatic retries after the initial attempt per stage. Reject late results. | PostgreSQL tests passed |
 
-**Implementation boundary.** The [SQL experiment](queue.sql) runs only in a disposable database. No application migration, API route, worker deployment or AWS resource is enabled here. The next slice is a feature-flagged upload, job status endpoint and one worker with durable storage. Keep the existing routes available until the new path passes end-to-end tests.
+**Implementation boundary.** The [SQL experiment](queue.sql) remains independent. The [feature-flagged pilot](pilot.md) now connects the upload, dashboard and worker using temporary PostgreSQL audio storage. The diagram shows the proposed object storage upgrade. Both feature flags default to off.
